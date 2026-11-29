@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arena Kuis SAS Kelas 10</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&display=swap');
+/* neobrutalism, satu tampilan terang: garis tebal, bayangan keras */
+:root{--bg:#fdf3d8;--ink:#111;--card:#fff;--ok:#7bf1a8;--no:#ff8787;--hi:#ffd23f;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) radial-gradient(#1113 1.5px,transparent 1.5px) 0 0/22px 22px;color:var(--ink);font:500 16px/1.5 'Space Grotesk',system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding-block:24px 48px;padding-inline:16px}
+h1,h2,.num{font-family:'Archivo Black',Impact,sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,8vw,3.6rem)}
+h1 span{background:var(--hi);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:0 10px;display:inline-block;transform:rotate(-2deg);margin-top:8px}
+.box,button{border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);background:var(--card);color:var(--ink)}
+.box{padding:18px}
+button{font:700 1rem 'Space Grotesk',system-ui,sans-serif;padding:11px 16px;cursor:pointer;transition:transform .08s,box-shadow .08s}
+button:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+button:active:not(:disabled){transform:translate(5px,5px);box-shadow:0 0 0 var(--ink)}
+button:disabled{cursor:default}
+button:focus-visible{outline:4px solid #2563eb;outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;margin-top:16px}
+.mapel{text-align:left;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.mapel b{font:400 1.15rem 'Archivo Black',Impact,sans-serif}
+.on{background:var(--ink)!important;color:#fff}
+.pill{border:3px solid var(--ink);background:var(--card);padding:3px 10px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:20px;border:3px solid var(--ink);background:#fff;margin:14px 0 20px}
+.bar i{display:block;height:100%;background:var(--ink);transition:width .3s}
+.q{font-size:1.3rem;font-weight:700;margin:10px 0 0}
+.opts{display:grid;gap:14px;margin:20px 0}
+.opts button{text-align:left;display:flex;gap:12px}
+.opts button.benar{background:var(--ok)}
+.opts button.salah{background:var(--no);animation:goyang .35s}
+.opts button.hilang{opacity:.3;text-decoration:line-through}
+.fb{margin-top:20px;animation:muncul .25s}
+.fb h2{font-size:1.4rem;margin-bottom:8px}
+.fb p{margin:6px 0}
+.bahas{white-space:pre-line}
+.num{font-size:clamp(3.5rem,18vw,7rem)}
+.confetti{position:fixed;top:-20px;width:12px;height:12px;border:2px solid #111;pointer-events:none;animation:jatuh 1.8s linear forwards}
+@keyframes goyang{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes muncul{from{transform:translateY(10px)}}
+@keyframes jatuh{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<main id="app"></main>
+<script>
+// Format: [soal, jawaban benar, salah, salah, salah, pembahasan]
+const BANK={
+mtk:{n:"Matematika",c:"#ffd23f",q:[
+["Hasil dari 2³ × 2⁴ adalah …","128","64","256","4096","Basis sama: pangkat dijumlahkan. 2³⁺⁴ = 2⁷ = 128."],
+["Bentuk sederhana (3²)³ adalah …","3⁶","3⁵","3⁸","9⁵","(aᵐ)ⁿ = aᵐˣⁿ, jadi 3²ˣ³ = 3⁶."],
+["Nilai 5⁰ + 4⁻¹ adalah …","1,25","0,25","5,25","−4","5⁰ = 1 dan 4⁻¹ = 1/4. Jumlahnya 1,25."],
+["Nilai 8^(2/3) adalah …","4","2","16","6","Akar pangkat tiga dari 8 = 2, lalu 2² = 4."],
+["Bentuk sederhana √50 adalah …","5√2","2√5","10√5","25√2","√50 = √(25×2) = 5√2."],
+["Hasil √12 + √27 adalah …","5√3","√39","6√3","13√3","√12 = 2√3 dan √27 = 3√3, jumlahnya 5√3."],
+["Bentuk rasional dari 6/√3 adalah …","2√3","3√2","6√3","√3","Kalikan √3/√3: 6√3/3 = 2√3."],
+["Nilai ²log 32 adalah …","5","4","6","16","2⁵ = 32, jadi ²log 32 = 5."],
+["Nilai log 1000 adalah …","3","2","4","100","Basis 10: 10³ = 1000."],
+["Nilai ³log 6 + ³log 1,5 adalah …","2","3","7,5","9","³log(6×1,5) = ³log 9 = 2."],
+["Nilai ²log 48 − ²log 3 adalah …","4","3","16","45","²log(48/3) = ²log 16 = 4."],
+["Suku ke-10 barisan 3, 7, 11, 15, … adalah …","39","43","35","40","a=3, b=4. U10 = 3 + 9×4 = 39."],
+["Jumlah 10 suku pertama deret 2 + 4 + 6 + … adalah …","110","100","90","120","S10 = 10/2 × (2×2 + 9×2) = 5 × 22 = 110."],
+["Suku ke-6 barisan geometri 2, 6, 18, … adalah …","486","162","1458","324","a=2, r=3. U6 = 2×3⁵ = 486."],
+["Jumlah deret geometri tak hingga 8 + 4 + 2 + … adalah …","16","14","15","32","S∞ = a/(1−r) = 8/(1−½) = 16."],
+["Diketahui U3 = 11 dan U7 = 23 pada barisan aritmetika. Beda barisan itu …","3","4","12","2","U7 − U3 = 4b, jadi 12 = 4b dan b = 3."],
+["Segitiga siku-siku memiliki sisi depan 3 dan samping 4 terhadap sudut α. Nilai sin α = …","3/5","4/5","3/4","5/3","Sisi miring = 5. sin = depan/miring = 3/5."],
+["Nilai sin 30° + cos 60° adalah …","1","½","√3","0","sin 30° = ½ dan cos 60° = ½."],
+["Nilai tan 45° adalah …","1","0","√3","½√2","Pada 45°, sisi depan sama dengan sisi samping."],
+["Panjang vektor a = (6, 8) adalah …","10","14","48","100","|a| = √(6² + 8²) = √100 = 10."]]},
+pai:{n:"PAI",c:"#7bf1a8",q:[
+["Fastabiqul khairat artinya …","Berlomba-lomba dalam kebaikan","Menahan hawa nafsu","Bersyukur atas nikmat","Menjauhi prasangka","Perintah ini terdapat dalam QS. Al-Baqarah/2: 148 dan QS. Al-Maidah/5: 48."],
+["Surah yang memerintahkan bekerja karena Allah, Rasul, dan orang mukmin akan melihatnya adalah …","At-Taubah ayat 105","Al-Isra ayat 32","Al-Hujurat ayat 12","Al-Ikhlas ayat 1","QS. At-Taubah/9: 105 menjadi dasar etos kerja."],
+["Larangan mendekati zina terdapat dalam …","QS. Al-Isra ayat 32","QS. Al-Baqarah ayat 183","QS. Al-Maidah ayat 3","QS. Luqman ayat 14","“Wa lā taqrabuz-zinā”: mendekatinya saja sudah dilarang."],
+["Cabang iman (syu'abul iman) menurut hadis berjumlah …","Lebih dari 70","Tepat 25","Tepat 6","Lebih dari 100","Hadis menyebut iman memiliki 70 lebih (atau 60 lebih) cabang."],
+["Cabang iman yang paling tinggi adalah …","Ucapan lā ilāha illallāh","Menyingkirkan duri di jalan","Rasa malu","Menuntut ilmu","Tertinggi: kalimat tauhid. Terendah: menyingkirkan gangguan dari jalan."],
+["Sifat malu yang mendorong seseorang meninggalkan perbuatan buruk disebut …","Haya'","Riya'","Ujub","Takabur","Al-haya' minal iman: malu adalah bagian dari iman."],
+["Melakukan ibadah agar dipuji orang lain disebut …","Riya'","Sum'ah","Ikhlas","Tawadhu'","Riya' = memperlihatkan amal. Sum'ah = memperdengarkan amal."],
+["Merasa kagum terhadap diri sendiri disebut …","Ujub","Hasad","Ghibah","Tabzir","Ujub adalah bangga diri; hasad adalah iri dengki."],
+["Membicarakan keburukan orang lain yang memang benar adanya disebut …","Ghibah","Fitnah","Namimah","Tajassus","Jika tidak benar menjadi fitnah. Namimah adalah adu domba."],
+["Sumber hukum Islam yang pertama dan utama adalah …","Al-Qur'an","Hadis","Ijma'","Qiyas","Urutannya: Al-Qur'an, Hadis, Ijma', Qiyas."],
+["Kesepakatan para ulama mujtahid tentang suatu hukum disebut …","Ijma'","Qiyas","Ijtihad","Istihsan","Qiyas adalah menganalogikan; ijma' adalah kesepakatan."],
+["Hukum menuntut ilmu agama yang wajib diketahui setiap muslim adalah …","Fardu ain","Fardu kifayah","Sunnah","Mubah","Ilmu dasar ibadah wajib bagi tiap individu."],
+["Tambahan yang disyaratkan dalam utang-piutang dan diharamkan disebut …","Riba","Sedekah","Mahar","Infak","QS. Al-Baqarah/2: 275 menghalalkan jual beli dan mengharamkan riba."],
+["Kerja sama usaha: satu pihak memberi modal, pihak lain mengelola, disebut …","Mudharabah","Murabahah","Ijarah","Wadi'ah","Murabahah = jual beli dengan margin; ijarah = sewa; wadi'ah = titipan."],
+["Asuransi syariah menggunakan prinsip tolong-menolong yang disebut …","Takaful","Gharar","Maisir","Riba","Takaful berarti saling menanggung. Gharar dan maisir justru dilarang."],
+["Wali Songo yang berdakwah menggunakan wayang kulit adalah …","Sunan Kalijaga","Sunan Ampel","Sunan Gunung Jati","Sunan Muria","Sunan Kalijaga memakai budaya Jawa sebagai media dakwah."],
+["Wali yang dikenal dengan tembang dakwah dan alat musik bonang adalah …","Sunan Bonang","Sunan Giri","Sunan Drajat","Sunan Kudus","Sunan Bonang memadukan gamelan dengan syiar Islam."],
+["Teori Gujarat menyatakan Islam masuk ke Nusantara dibawa oleh …","Pedagang dari Gujarat, India","Tentara dari Persia","Biksu dari Tiongkok","Pelaut dari Eropa","Salah satu buktinya kemiripan nisan Sultan Malik as-Saleh dengan nisan Gujarat."],
+["Menjaga jiwa dalam maqashid syariah disebut …","Hifzhun-nafs","Hifzhud-din","Hifzhul-'aql","Hifzhul-mal","Nafs = jiwa, din = agama, 'aql = akal, mal = harta."],
+["Husnuzan artinya …","Berbaik sangka","Berburuk sangka","Menahan marah","Rendah hati","Lawannya suuzan (buruk sangka)."]]},
+ppkn:{n:"PPKn",c:"#ff6b6b",q:[
+["Pidato Ir. Soekarno tentang dasar negara disampaikan pada …","1 Juni 1945","17 Agustus 1945","22 Juni 1945","18 Agustus 1945","1 Juni diperingati sebagai Hari Lahir Pancasila."],
+["Piagam Jakarta dirumuskan pada …","22 Juni 1945","1 Juni 1945","29 Mei 1945","16 Agustus 1945","Dirumuskan oleh Panitia Sembilan."],
+["Pancasila disahkan sebagai dasar negara oleh …","PPKI","BPUPK","KNIP","MPR","PPKI mengesahkannya pada 18 Agustus 1945."],
+["Ketua BPUPK adalah …","dr. Radjiman Wedyodiningrat","Ir. Soekarno","Drs. Moh. Hatta","Mr. Soepomo","Soekarno kemudian mengetuai PPKI."],
+["Lambang sila keempat Pancasila adalah …","Kepala banteng","Pohon beringin","Rantai emas","Padi dan kapas","Bintang, rantai, beringin, banteng, padi-kapas (sila 1–5)."],
+["Musyawarah untuk mufakat merupakan pengamalan sila ke-…","4","2","3","5","Sila ke-4: Kerakyatan … permusyawaratan/perwakilan."],
+["Menurut Pasal 1 ayat (2) UUD 1945, kedaulatan berada di tangan …","Rakyat","Presiden","MPR","DPR","Dilaksanakan menurut Undang-Undang Dasar."],
+["Pasal 1 ayat (3) UUD 1945 menyatakan bahwa Indonesia adalah …","Negara hukum","Negara serikat","Negara kerajaan","Negara agama","“Negara Indonesia adalah negara hukum.”"],
+["Lembaga yang berwenang mengubah dan menetapkan UUD adalah …","MPR","DPR","MK","Presiden","Pasal 3 ayat (1) UUD 1945."],
+["Lembaga yang menguji undang-undang terhadap UUD adalah …","Mahkamah Konstitusi","Mahkamah Agung","Komisi Yudisial","BPK","MA menguji peraturan di bawah UU terhadap UU."],
+["Lembaga yang memeriksa pengelolaan keuangan negara adalah …","BPK","KPU","DPD","KY","BPK = Badan Pemeriksa Keuangan."],
+["Urutan tertinggi hierarki peraturan perundang-undangan adalah …","UUD NRI Tahun 1945","Ketetapan MPR","Undang-Undang","Peraturan Pemerintah","UU 12/2011: UUD, Tap MPR, UU/Perppu, PP, Perpres, Perda Provinsi, Perda Kab/Kota."],
+["Semboyan Bhinneka Tunggal Ika berasal dari kitab …","Sutasoma","Negarakertagama","Pararaton","Arjunawiwaha","Karya Mpu Tantular pada masa Majapahit."],
+["Kekuasaan untuk membentuk undang-undang disebut …","Legislatif","Eksekutif","Yudikatif","Konstitutif","Trias politika: legislatif, eksekutif, yudikatif."],
+["Alinea pembukaan UUD 1945 yang memuat tujuan negara dan Pancasila adalah …","Alinea keempat","Alinea pertama","Alinea kedua","Alinea ketiga","Alinea ke-4 memuat tujuan, bentuk, dan dasar negara."],
+["Sikap menganggap budaya sendiri paling unggul disebut …","Etnosentrisme","Toleransi","Pluralisme","Akulturasi","Etnosentrisme dapat memicu konflik antarkelompok."],
+["Sumpah Pemuda diikrarkan pada …","28 Oktober 1928","20 Mei 1908","28 Oktober 1945","10 November 1945","Hasil Kongres Pemuda II."],
+["Bentuk negara Indonesia menurut UUD 1945 adalah …","Negara kesatuan berbentuk republik","Negara serikat","Monarki konstitusional","Konfederasi","Pasal 1 ayat (1)."],
+["Hak mendapat pendidikan dijamin dalam UUD 1945 Pasal …","31","27 ayat (1)","29","33","Pasal 29 agama, 31 pendidikan, 33 perekonomian."],
+["Contoh pelaksanaan kewajiban warga negara adalah …","Membayar pajak","Memilih agama","Mendapat pekerjaan","Menyampaikan pendapat","Pilihan lain merupakan hak."]]},
+bin:{n:"B. Indonesia",c:"#74c0fc",q:[
+["Tujuan utama teks laporan hasil observasi adalah …","Menyampaikan informasi objektif berdasarkan pengamatan","Menghibur pembaca dengan cerita lucu","Membujuk pembaca membeli barang","Menceritakan khayalan penulis","LHO berisi fakta hasil pengamatan."],
+["Struktur teks LHO yang benar adalah …","Pernyataan umum, deskripsi bagian, deskripsi manfaat","Orientasi, komplikasi, resolusi","Tesis, argumen, penegasan","Abstraksi, krisis, koda","Struktur lain milik narasi, eksposisi, dan anekdot."],
+["Cerita singkat dan lucu yang mengandung kritik disebut …","Anekdot","Hikayat","Eksposisi","Prosedur","Anekdot menyindir dengan cara jenaka."],
+["Urutan struktur teks anekdot adalah …","Abstraksi, orientasi, krisis, reaksi, koda","Orientasi, tesis, koda","Pembukaan, isi, salam","Tesis, argumentasi, simpulan","Krisis adalah puncak masalah; koda adalah penutup."],
+["Karya sastra Melayu lama berbentuk prosa tentang kehebatan tokoh istana disebut …","Hikayat","Cerpen","Novel","Drama","Hikayat sering memuat kesaktian dan kerajaan."],
+["Ciri hikayat yang berpusat pada kehidupan istana disebut …","Istanasentris","Anonim","Statis","Komunal","Anonim = pengarang tidak diketahui."],
+["Kata arkais yang sering muncul dalam hikayat adalah …","Syahdan","Internet","Efisien","Sinergi","Syahdan berarti “selanjutnya”."],
+["Struktur teks eksposisi adalah …","Tesis, argumentasi, penegasan ulang","Orientasi, komplikasi, resolusi","Judul, alat, langkah","Abstraksi, krisis, koda","Eksposisi memaparkan pendapat disertai alasan."],
+["Kalimat yang merupakan fakta adalah …","Air mendidih pada 100 °C pada tekanan 1 atm.","Menurut saya, bakso itu paling enak.","Film itu sangat membosankan.","Sebaiknya kita pergi pagi saja.","Fakta dapat dibuktikan; opini berupa penilaian."],
+["Proses tawar-menawar untuk mencapai kesepakatan disebut …","Negosiasi","Observasi","Resensi","Debat kusir","Negosiasi mencari titik temu."],
+["Kalimat pengajuan yang santun dalam negosiasi adalah …","Bolehkah harganya dikurangi sedikit, Pak?","Turunkan harganya sekarang!","Mahal sekali, keterlaluan!","Pokoknya harus murah.","Gunakan bahasa persuasif dan sopan."],
+["Penulisan kata baku yang benar adalah …","Apotek","Apotik","Ijin","Resiko","Bentuk baku: apotek, izin, risiko."],
+["Penulisan kata depan yang benar adalah …","di sekolah","disekolah","di baca","ke pada","“di” sebagai kata depan dipisah; sebagai imbuhan digabung (dibaca)."],
+["Konjungsi yang menyatakan sebab-akibat adalah …","sehingga","sedangkan","atau","lalu","Sedangkan = pertentangan, atau = pilihan, lalu = urutan."],
+["Sinonim kata “efektif” adalah …","Berhasil guna","Hemat","Lambat","Sia-sia","Hemat lebih dekat dengan efisien."],
+["Antonim kata “optimis” adalah …","Pesimis","Realistis","Antusias","Idealis","Pesimis = tidak punya harapan baik."],
+["Majas pada “Angin berbisik di telingaku” adalah …","Personifikasi","Metafora","Hiperbola","Litotes","Benda mati diberi sifat manusia."],
+["Ciri pantun yang benar adalah …","Bersajak a-b-a-b, dua baris sampiran dan dua baris isi","Bebas tanpa rima","Semua baris berisi sampiran","Terdiri atas dua baris saja","Pantun: 4 baris, 8–12 suku kata per baris."],
+["Gagasan utama paragraf deduktif terletak di …","Awal paragraf","Akhir paragraf","Tengah paragraf","Judul saja","Deduktif: umum ke khusus. Induktif: di akhir."],
+["Penulisan judul buku dalam daftar pustaka dicetak …","Miring","Tebal semua","Bergaris bawah ganda","Huruf kecil semua","Judul buku ditulis miring (italic)."]]},
+big:{n:"B. Inggris",c:"#c9a7ff",q:[
+["“How do you do?” The best response is …","How do you do?","I'm doing homework.","Yes, I do.","Goodbye.","It is a formal first-meeting greeting, answered with the same phrase."],
+["She ___ to school every day.","goes","go","going","gone","Simple present, subjek she: verb + es."],
+["We ___ Borobudur last holiday.","visited","visit","visiting","will visit","“last holiday” menandakan simple past."],
+["The past form of “buy” is …","bought","buyed","brought","buying","buy – bought – bought. Brought adalah bentuk lampau bring."],
+["They ___ studying now.","are","is","am","was","Present continuous: they + are + V-ing."],
+["The purpose of a descriptive text is …","To describe a particular person, place, or thing","To retell past events","To persuade readers","To give steps to make something","Descriptive menggambarkan sesuatu yang spesifik."],
+["The generic structure of a recount text is …","Orientation, events, reorientation","Identification, description","Goal, materials, steps","Thesis, arguments, reiteration","Recount menceritakan kembali pengalaman."],
+["Borobudur is ___ than my house.","bigger","big","biggest","more big","Kata sifat pendek: adjective + er + than."],
+["This is ___ most beautiful beach I have seen.","the","a","an","some","Superlative diawali “the”."],
+["I have ___ apple in my bag.","an","a","many","these","“apple” diawali bunyi vokal."],
+["“Famous” has a similar meaning to …","well-known","unknown","quiet","ordinary","Famous = terkenal."],
+["The opposite of “crowded” is …","empty","busy","noisy","full","Crowded = ramai/penuh sesak."],
+["I ___ to the party if I have time.","will come","came","would have come","coming","Conditional type 1: if + present, will + V1."],
+["___ do you live? I live in Solo.","Where","When","Who","Why","Where menanyakan tempat."],
+["She has lived here ___ 2020.","since","for","at","on","Since + titik waktu; for + lama waktu."],
+["The passive of “Rina writes a letter” is …","A letter is written by Rina.","A letter was written by Rina.","Rina is written a letter.","A letter writes Rina.","Simple present passive: is/am/are + V3."],
+["“You should see a doctor.” This sentence expresses …","Advice","Apology","Invitation","Congratulation","Should digunakan untuk memberi saran."],
+["“Congratulations on winning!” The best reply is …","Thank you very much.","I'm sorry.","Never mind.","You're welcome to lose.","Ucapan selamat dibalas dengan terima kasih."],
+["Rudi is a boy. ___ bag is blue.","His","Her","He","Him","Possessive adjective untuk laki-laki: his."],
+["The komodo dragon is native to …","Indonesia","Australia","Brazil","India","Komodo hidup di Nusa Tenggara Timur."]]},
+pjok:{n:"PJOK",c:"#ff9f43",q:[
+["Jumlah pemain satu regu sepak bola di lapangan adalah …","11","10","12","9","Satu tim 11 pemain termasuk penjaga gawang."],
+["Jumlah pemain bola voli satu regu di lapangan adalah …","6","5","7","11","Enam pemain di lapangan."],
+["Jumlah pemain bola basket satu tim di lapangan adalah …","5","6","7","4","Lima pemain per tim."],
+["Teknik membawa bola basket dengan memantulkannya disebut …","Dribbling","Passing","Shooting","Pivot","Passing = mengoper, shooting = menembak."],
+["Operan bola basket dari depan dada disebut …","Chest pass","Bounce pass","Overhead pass","Baseball pass","Chest = dada."],
+["Pukulan servis voli dari atas dengan bola melayang disebut …","Floating serve","Underhand serve","Dig","Block","Floating serve membuat arah bola sulit ditebak."],
+["Pukulan keras menukik dalam voli disebut …","Smash","Servis","Passing bawah","Blocking","Smash/spike adalah serangan utama."],
+["Induk organisasi sepak bola Indonesia adalah …","PSSI","PBVSI","PERBASI","PBSI","PBVSI voli, PERBASI basket, PBSI bulu tangkis."],
+["Induk organisasi atletik Indonesia adalah …","PASI","PRSI","PERSANI","IPSI","PRSI/Akuatik renang, PERSANI senam, IPSI silat."],
+["Start jongkok digunakan pada lari …","Jarak pendek","Jarak menengah","Maraton","Lintas alam","Sprint 100–400 m memakai start jongkok."],
+["Aba-aba lari jarak pendek yang benar adalah …","Bersedia – Siap – Ya","Siap – Bersedia – Ya","Awas – Mulai","Satu – Dua – Tiga","Urutan resmi: bersedia, siap, ya (atau bunyi pistol)."],
+["Latihan push-up terutama melatih kekuatan otot …","Lengan dan dada","Betis","Leher","Paha","Push-up membebani dada, trisep, dan bahu."],
+["Latihan sit-up terutama melatih otot …","Perut","Punggung","Lengan","Betis","Sit-up melatih otot perut."],
+["Lari bolak-balik (shuttle run) melatih …","Kelincahan","Kelenturan","Keseimbangan statis","Daya tahan jantung saja","Kelincahan = mengubah arah dengan cepat."],
+["Gerakan sikap lilin dan guling depan termasuk …","Senam lantai","Senam irama","Atletik","Akuatik","Dilakukan di atas matras."],
+["Gaya renang yang menyerupai gerakan katak adalah …","Gaya dada","Gaya bebas","Gaya punggung","Gaya kupu-kupu","Gaya dada disebut juga gaya katak."],
+["Sikap dasar pencak silat disebut …","Kuda-kuda","Kayang","Kuncian","Sapuan","Kuda-kuda menjadi tumpuan serangan dan pertahanan."],
+["Pertolongan pertama cedera otot ringan dikenal dengan metode …","RICE","SOS","BMI","CPR","Rest, Ice, Compression, Elevation."],
+["Pemanasan sebelum olahraga bertujuan untuk …","Mengurangi risiko cedera","Membuat cepat lelah","Menurunkan suhu otot","Menggantikan latihan inti","Pemanasan menyiapkan otot dan sendi."],
+["NAPZA adalah singkatan dari narkotika, …","psikotropika, dan zat adiktif","protein, dan zat aktif","penyakit, dan zat asam","pestisida, dan zat aditif","NAPZA berbahaya bagi otak dan tubuh."]]},
+jawa:{n:"B. Jawa",c:"#f7a8c4",q:[
+["Cacahe tembang macapat umume ana …","11","7","9","15","Maskumambang nganti Pocung, gunggunge 11."],
+["Tembang sing nggambarake bayi sing isih ana guwa garba yaiku …","Maskumambang","Mijil","Pocung","Kinanthi","Mijil nggambarake lair."],
+["Tembang sing nggambarake manungsa lair yaiku …","Mijil","Gambuh","Pangkur","Megatruh","Mijil tegese metu."],
+["Guru gatra tegese …","Cacahing larik saben sapada","Cacahing wanda saben gatra","Tibaning swara ing pungkasan gatra","Irah-irahaning tembang","Guru wilangan: wanda. Guru lagu: swara pungkasan."],
+["Guru lagu yaiku …","Dhong-dhinge swara ing pungkasan gatra","Cacahing gatra","Cacahing wanda","Isine tembang","Contone: a, i, u, e, o."],
+["Puisi Jawa gagrag anyar diarani …","Geguritan","Parikan","Cangkriman","Wangsalan","Geguritan ora kaiket guru gatra lan guru wilangan."],
+["Crita cekak diarani …","Cerkak","Cerbung","Novel","Wara-wara","Cerkak = crita cekak."],
+["Ragam basa kanggo guneman karo wong tuwa sing diajeni yaiku …","Krama alus","Ngoko lugu","Ngoko alus","Basa walikan","Krama alus ngajeni wong sing diajak guneman."],
+["Tembung “mangan” kramane inggil yaiku …","Dhahar","Nedha","Maem","Nyaru","Nedha iku krama madya/lumrah; dhahar kanggo ngajeni."],
+["Tembung “turu” kramane inggil yaiku …","Sare","Tilem","Lenggah","Siram","Tilem iku krama; sare krama inggil."],
+["Ukara sing trep yaiku …","Bapak tindak kantor.","Bapak lunga dhateng kantor dhahar.","Aku tindak sekolah.","Aku arep dhahar.","Krama inggil ora kena kanggo awake dhewe."],
+["Aksara Jawa legena cacahe …","20","18","22","26","Ha na ca ra ka … ma ga ba tha nga."],
+["Sandhangan sing ngowahi swara dadi “i” yaiku …","Wulu","Suku","Pepet","Taling","Suku = u, pepet = ê, taling = é."],
+["Sandhangan suku ngowahi swara dadi …","u","i","o","é","Suku dununge ing ngisor aksara."],
+["Pandhawa sing paling tuwa yaiku …","Puntadewa","Werkudara","Janaka","Nakula","Urutane: Puntadewa, Werkudara, Janaka, Nakula, Sadewa."],
+["Anake Semar sing klebu punakawan yaiku …","Gareng, Petruk, Bagong","Togog, Bilung, Limbuk","Nakula, Sadewa, Janaka","Kresna, Baladewa, Subadra","Punakawan: Semar, Gareng, Petruk, Bagong."],
+["Pawarta kudu ngemot unsur 5W+1H. Tembung takon “neng endi” yaiku …","Where","When","Who","Why","Where = panggonan."],
+["“Becik ketitik, ala ketara” tegese …","Tumindak becik lan ala bakal kawruhan","Wong becik ora duwe mungsuh","Wong ala mesthi sugih","Aja seneng guneman","Iki kalebu paribasan."],
+["“Wit gedhang awoh pakel, ngomong gampang nglakoni angel” kalebu …","Parikan","Geguritan","Tembang gedhe","Cerkak","Parikan: unen-unen mawa purwakanthi, ana sampiran lan isi."],
+["Wulan Jawa sing kapisan yaiku …","Sura","Sapar","Mulud","Pasa","Sura bebarengan karo Muharam."]]},
+sej:{n:"Sejarah",c:"#e9c46a",q:[
+["Kata “sejarah” berasal dari bahasa Arab “syajaratun” yang berarti …","Pohon","Waktu","Cerita","Raja","Menggambarkan silsilah yang bercabang."],
+["Cara berpikir yang menekankan urutan waktu disebut …","Diakronik","Sinkronik","Kausalitas","Interpretatif","Diakronik memanjang dalam waktu; sinkronik meluas dalam ruang."],
+["Tahap pertama metode penelitian sejarah setelah menentukan topik adalah …","Heuristik","Verifikasi","Interpretasi","Historiografi","Urutan: heuristik, verifikasi, interpretasi, historiografi."],
+["Kritik sumber disebut juga …","Verifikasi","Heuristik","Historiografi","Periodisasi","Menguji keaslian dan kredibilitas sumber."],
+["Penulisan hasil penelitian sejarah disebut …","Historiografi","Heuristik","Kronologi","Verifikasi","Tahap terakhir penelitian."],
+["Kesaksian pelaku peristiwa termasuk sumber …","Primer","Sekunder","Tersier","Fiktif","Berasal langsung dari pelaku atau saksi."],
+["Kesalahan menempatkan waktu suatu peristiwa disebut …","Anakronisme","Kronologi","Periodisasi","Sinkronisasi","Contoh: tokoh zaman purba memakai ponsel."],
+["Fosil Pithecanthropus erectus ditemukan oleh …","Eugene Dubois","G.H.R. von Koenigswald","Raffles","Charles Darwin","Ditemukan di Trinil, Ngawi, 1891."],
+["Situs manusia purba di Jawa Tengah yang menjadi Warisan Dunia UNESCO adalah …","Sangiran","Trinil","Wajak","Liang Bua","Sangiran berada di Sragen–Karanganyar."],
+["Homo floresiensis ditemukan di …","Liang Bua, Flores","Trinil","Mojokerto","Ngandong","Dikenal bertubuh kecil."],
+["Zaman batu muda disebut …","Neolitikum","Paleolitikum","Mesolitikum","Megalitikum","Mulai bercocok tanam dan menetap."],
+["Bangunan batu besar berundak termasuk peninggalan budaya …","Megalitikum","Paleolitikum","Perunggu","Logam besi","Mega = besar, lithos = batu."],
+["Kerajaan Hindu tertua di Indonesia adalah …","Kutai","Tarumanagara","Majapahit","Singasari","Di Kalimantan Timur, dibuktikan prasasti Yupa."],
+["Raja terkenal Tarumanagara adalah …","Purnawarman","Mulawarman","Balaputradewa","Airlangga","Disebut dalam Prasasti Ciaruteun."],
+["Sriwijaya dikenal sebagai kerajaan …","Maritim bercorak Buddha","Agraris bercorak Islam","Maritim bercorak Islam","Agraris tanpa agama","Berpusat di Sumatra dan menguasai jalur dagang."],
+["Candi Borobudur dibangun pada masa dinasti …","Syailendra","Sanjaya","Isyana","Rajasa","Dinasti Syailendra beragama Buddha."],
+["Sumpah Palapa diucapkan oleh …","Gajah Mada","Hayam Wuruk","Raden Wijaya","Ken Arok","Tekad menyatukan Nusantara."],
+["Pendiri Kerajaan Majapahit adalah …","Raden Wijaya","Hayam Wuruk","Kertanegara","Jayanegara","Berdiri tahun 1293."],
+["Kerajaan Islam pertama di Indonesia menurut pendapat yang umum diajarkan adalah …","Samudra Pasai","Demak","Mataram Islam","Banten","Raja pertamanya Sultan Malik as-Saleh. Sebagian sejarawan mengajukan Perlak."],
+["Kerajaan Islam pertama di Pulau Jawa adalah …","Demak","Pajang","Cirebon","Mataram","Didirikan oleh Raden Patah."]]},
+ipas:{n:"IPAS",c:"#4ecdc4",q:[
+["Satuan SI untuk massa adalah …","Kilogram","Newton","Gram per liter","Pon","Newton adalah satuan gaya."],
+["Perubahan zat padat langsung menjadi gas disebut …","Menyublim","Menguap","Mencair","Mengembun","Contoh: kapur barus."],
+["Perubahan kimia ditunjukkan oleh …","Besi berkarat","Es mencair","Kertas dipotong","Gula larut","Karat adalah zat baru."],
+["Rumus kimia air adalah …","H₂O","CO₂","O₂","NaCl","Dua atom hidrogen dan satu oksigen."],
+["Hukum kekekalan energi menyatakan energi …","Tidak dapat diciptakan atau dimusnahkan","Selalu bertambah","Hilang setelah dipakai","Hanya berupa panas","Energi hanya berubah bentuk."],
+["Perubahan energi pada kipas angin adalah …","Listrik menjadi gerak","Gerak menjadi listrik","Kimia menjadi cahaya","Panas menjadi kimia","Motor listrik memutar baling-baling."],
+["Sumber energi terbarukan adalah …","Matahari","Batu bara","Minyak bumi","Gas alam","Fosil tidak terbarukan."],
+["Besar gaya untuk benda 5 kg dengan percepatan 2 m/s² adalah …","10 N","2,5 N","7 N","3 N","F = m × a = 5 × 2 = 10 N."],
+["Benda menempuh 100 m dalam 20 s. Kelajuannya …","5 m/s","2000 m/s","0,2 m/s","80 m/s","v = s/t = 100/20."],
+["Organel tempat fotosintesis adalah …","Kloroplas","Mitokondria","Ribosom","Nukleus","Kloroplas mengandung klorofil."],
+["Organisme yang membuat makanannya sendiri disebut …","Produsen","Konsumen","Pengurai","Parasit","Contoh: tumbuhan hijau."],
+["Hubungan dua makhluk yang saling menguntungkan disebut …","Mutualisme","Parasitisme","Komensalisme","Kompetisi","Contoh: lebah dan bunga."],
+["Gas rumah kaca utama dari pembakaran bahan bakar fosil adalah …","Karbon dioksida","Oksigen","Nitrogen","Helium","CO₂ menahan panas di atmosfer."],
+["Kebutuhan manusia yang harus dipenuhi agar bertahan hidup adalah kebutuhan …","Primer","Sekunder","Tersier","Mewah","Pangan, sandang, papan."],
+["Inti masalah ekonomi adalah …","Kelangkaan","Kemewahan","Iklan","Cuaca","Kebutuhan tak terbatas, sumber daya terbatas."],
+["Jika permintaan naik sementara penawaran tetap, harga cenderung …","Naik","Turun","Nol","Tetap selamanya","Hukum permintaan dan penawaran."],
+["Kegiatan menghasilkan atau menambah nilai guna barang disebut …","Produksi","Konsumsi","Distribusi","Promosi","Distribusi menyalurkan; konsumsi memakai."],
+["Proses mempelajari nilai dan norma sepanjang hidup disebut …","Sosialisasi","Urbanisasi","Mobilitas","Stratifikasi","Dimulai dari keluarga."],
+["Perpindahan penduduk dari desa ke kota disebut …","Urbanisasi","Transmigrasi","Emigrasi","Imigrasi","Emigrasi keluar negeri, imigrasi masuk negeri."],
+["Letak astronomis suatu wilayah ditentukan berdasarkan …","Garis lintang dan bujur","Batas laut dan darat","Jenis batuan","Jumlah penduduk","Indonesia: 6° LU–11° LS dan 95°–141° BT."]]},
+inf:{n:"Informatika",c:"#a3e635",q:[
+["Memecah masalah besar menjadi bagian kecil disebut …","Dekomposisi","Abstraksi","Algoritma","Pengenalan pola","Salah satu pilar berpikir komputasional."],
+["Mengambil informasi penting dan mengabaikan detail disebut …","Abstraksi","Dekomposisi","Debugging","Enkripsi","Fokus pada hal yang relevan."],
+["Urutan langkah logis untuk menyelesaikan masalah disebut …","Algoritma","Database","Hardware","Protokol","Bisa ditulis sebagai pseudocode atau flowchart."],
+["Simbol belah ketupat pada flowchart menyatakan …","Keputusan","Proses","Mulai/selesai","Input/output","Persegi panjang proses, oval terminator, jajar genjang I/O."],
+["Bilangan biner 1010 sama dengan desimal …","10","8","12","5","8 + 0 + 2 + 0 = 10."],
+["Desimal 13 dalam biner adalah …","1101","1011","1110","1001","8 + 4 + 0 + 1 = 13."],
+["1 byte sama dengan …","8 bit","4 bit","16 bit","1024 bit","1 byte = 8 bit."],
+["Otak komputer yang mengolah instruksi adalah …","CPU","RAM","SSD","Monitor","CPU = Central Processing Unit."],
+["Memori yang isinya hilang saat komputer mati adalah …","RAM","ROM","SSD","Flashdisk","RAM bersifat volatile."],
+["Yang termasuk perangkat input adalah …","Keyboard","Monitor","Printer","Speaker","Lainnya perangkat output."],
+["Yang termasuk sistem operasi adalah …","Linux","Chrome","Excel","Photoshop","Lainnya aplikasi."],
+["Jaringan komputer dalam area kecil seperti lab sekolah disebut …","LAN","WAN","MAN","Internet","Local Area Network."],
+["Perangkat yang menghubungkan jaringan berbeda adalah …","Router","Switch","Kabel USB","Monitor","Switch menghubungkan perangkat dalam satu jaringan."],
+["Upaya menipu korban agar menyerahkan data lewat pesan palsu disebut …","Phishing","Backup","Firewall","Defragment","Selalu cek pengirim dan alamat tautan."],
+["Kata sandi paling kuat adalah …","Kombinasi panjang dan unik huruf, angka, simbol","123456","Tanggal lahir","Nama sendiri","Panjang dan unik per akun."],
+["Pada spreadsheet, rumus menjumlahkan A1 sampai A5 adalah …","=SUM(A1:A5)","=ADD(A1-A5)","=COUNT(A1:A5)","=AVERAGE(A1:A5)","COUNT menghitung banyak angka; AVERAGE rata-rata."],
+["Pencarian biner hanya bisa dipakai pada data yang …","Sudah terurut","Acak","Berupa gambar","Berjumlah ganjil","Ia membagi dua rentang berdasarkan urutan."],
+["Struktur data dengan prinsip masuk terakhir keluar pertama adalah …","Stack","Queue","Tree","Graph","LIFO = stack; FIFO = queue."],
+["Perulangan dalam pemrograman disebut …","Looping","Branching","Declaring","Compiling","Contoh: for dan while."],
+["Mengambil karya orang lain tanpa mencantumkan sumber disebut …","Plagiarisme","Lisensi","Sitasi","Kolaborasi","Selalu cantumkan sumber."]]}
+};
+
+// Penjelasan tambahan untuk soal lama (urut sesuai indeks)
+const EX={
+pai:["Semangatnya adalah bersaing secara sehat dalam amal saleh, bukan saling menjatuhkan.","Ayat ini mendorong kita bekerja sungguh-sungguh dan jujur karena setiap amal dinilai.","Larangan “mendekati” mencakup semua jalan menuju zina, sehingga kita diminta menjaga pandangan dan pergaulan.","Cabang iman mencakup keyakinan hati, ucapan lisan, dan perbuatan anggota badan.","Tauhid menjadi dasar; tanpa itu cabang iman lain tidak bernilai.","Haya' membuat seseorang menahan diri meski tidak ada orang yang melihat.","Riya' termasuk syirik kecil karena niat ibadah bergeser dari Allah kepada manusia.","Obatnya adalah menyadari bahwa semua kelebihan berasal dari Allah.","QS. Al-Hujurat ayat 12 mengibaratkannya seperti memakan daging saudara sendiri.","Hadis berfungsi menjelaskan dan merinci isi Al-Qur'an.","Ijma' tetap harus berlandaskan Al-Qur'an dan Hadis.","Fardu kifayah gugur jika sudah ada yang mengerjakan, sedangkan fardu ain tidak bisa diwakilkan.","Riba merugikan pihak yang lemah karena utang terus membengkak.","Keuntungan dibagi sesuai nisbah. Kerugian modal ditanggung pemilik modal selama pengelola tidak lalai.","Peserta menyetor dana tabarru' untuk menolong peserta lain yang terkena musibah.","Cara dakwah yang ramah budaya membuat Islam mudah diterima masyarakat.","Tembang Tombo Ati sering dikaitkan dengan dakwah Sunan Bonang.","Teori lain adalah teori Mekah, Persia, dan Tiongkok.","Contohnya larangan membunuh dan anjuran menjaga kesehatan.","Husnuzan menjaga hubungan baik dan menenangkan hati."],
+ppkn:["Soekarno mengusulkan nama Pancasila dalam sidang pertama BPUPK.","Rumusan sila pertama di dalamnya kemudian diubah demi persatuan.","Sehari setelah proklamasi, PPKI juga mengesahkan UUD 1945.","BPUPK bertugas menyelidiki persiapan kemerdekaan.","Kepala banteng melambangkan hewan sosial yang suka berkumpul, seperti rakyat yang bermusyawarah.","Keputusan diambil bersama dengan mengutamakan akal sehat dan kepentingan umum.","Rakyat menyalurkan kedaulatannya antara lain lewat pemilu.","Artinya kekuasaan dijalankan berdasarkan hukum, bukan kemauan penguasa.","DPR membentuk undang-undang, sedangkan perubahan UUD adalah wewenang MPR.","MK juga memutus sengketa hasil pemilu dan pembubaran partai politik.","Hasil pemeriksaannya diserahkan kepada DPR, DPD, dan DPRD.","Peraturan di bawah tidak boleh bertentangan dengan peraturan di atasnya.","Maknanya berbeda-beda tetapi tetap satu.","Eksekutif melaksanakan undang-undang dan yudikatif mengadilinya.","Alinea 1 hak kemerdekaan, alinea 2 cita-cita, alinea 3 pernyataan merdeka.","Lawannya relativisme budaya, yaitu memahami budaya lain dalam konteksnya.","Isinya satu tanah air, satu bangsa, dan menjunjung bahasa persatuan.","Kesatuan artinya satu negara, republik artinya dipimpin presiden yang dipilih.","Pasal 31 juga mewajibkan negara membiayai pendidikan dasar.","Hak dan kewajiban harus dijalankan seimbang."],
+bin:["Karena objektif, LHO menghindari pendapat pribadi.","Pernyataan umum memperkenalkan objek, lalu dirinci.","Kelucuannya menjadi bungkus agar kritik mudah diterima.","Reaksi adalah tanggapan terhadap krisis.","Hikayat mengandung nilai moral, agama, sosial, dan budaya.","Ciri lain hikayat: kemustahilan dan kesaktian.","Contoh arkais lain: hatta, sebermula, alkisah.","Tesis adalah posisi penulis yang kemudian dibuktikan.","Cek dengan bertanya: bisakah ini diukur atau diverifikasi?","Hasil yang baik menguntungkan kedua pihak.","Kata “bolehkah” mengubah perintah menjadi permintaan.","Gunakan KBBI untuk memeriksa kebakuan.","Jika kata sesudahnya menunjukkan tempat, tulis terpisah.","Contoh: Ia rajin belajar sehingga nilainya naik.","Efektif menekankan tercapainya tujuan.","Antonim adalah lawan kata.","Angin tidak bisa berbisik, hanya manusia yang bisa.","Dua baris pertama sampiran, dua baris terakhir isi.","Kalimat penjelas mengikuti dan merinci gagasan utama.","Contoh: nama, tahun, judul miring, kota, penerbit."],
+big:["The phrase is a greeting, not a real question about activity.","Rumus: S + V1(s/es). He, she, it memakai tambahan s/es.","Penanda lampau lain: yesterday, ago, last week.","Buy adalah irregular verb, jadi tidak ditambah -ed.","Penanda present continuous: now, right now, look!","Strukturnya identification lalu description.","Reorientation berisi penutup atau kesan pribadi.","Gandakan konsonan akhir: big menjadi bigger.","Pola: the + adjective-est atau the most + adjective.","Gunakan “a” sebelum bunyi konsonan.","Contoh: She is a well-known singer.","Antonym berarti lawan kata.","Type 1 menyatakan kemungkinan nyata di masa depan.","Where tempat, when waktu, who orang, why alasan.","For 5 years, tetapi since 2020.","Objek kalimat aktif menjadi subjek kalimat pasif.","Alternatif: ought to, had better.","Bisa juga: Thanks a lot.","He memakai his, she memakai her.","Komodo is the largest living lizard."],
+pjok:["Salah satunya wajib menjadi penjaga gawang.","Posisinya berputar searah jarum jam saat merebut servis.","Posisinya guard, forward, dan center.","Dribbling dilakukan dengan satu tangan bergantian, tidak boleh dua tangan sekaligus.","Chest pass cepat dan akurat untuk jarak dekat.","Bola nyaris tidak berputar sehingga arahnya berubah-ubah di udara.","Tahapnya awalan, tolakan, pukulan, dan mendarat.","Berdiri 19 April 1930.","PASI = Persatuan Atletik Seluruh Indonesia.","Start jongkok memberi dorongan awal yang kuat.","Pada aba-aba “siap”, pinggul diangkat.","Jaga tubuh tetap lurus dari kepala sampai tumit.","Tekuk lutut agar punggung bawah tidak terbebani.","Komponen ini penting dalam futsal dan basket.","Senam lantai menuntut kelenturan, kekuatan, dan keseimbangan.","Kaki menendang melingkar seperti katak.","Contohnya kuda-kuda depan, belakang, tengah, dan samping.","Istirahatkan, kompres es, balut tekan, tinggikan bagian cedera.","Pemanasan menaikkan suhu tubuh dan denyut nadi secara bertahap.","Penyalahgunaannya menimbulkan ketergantungan."],
+jawa:["Kelingana urutane saka lair nganti pati.","Maskumambang tegese emas sing kumambang.","Sawise Mijil ana Sinom, yaiku mangsa enom.","Gatra tegese larik utawa baris.","Guru lagu uga diarani dhong-dhing.","Geguritan mentingake rasa lan pamilihing tembung.","Biasane rampung diwaca sapisan lungguhan.","Krama alus ngemot tembung krama inggil.","Tuladha: Ibu nembe dhahar.","Tuladha: Simbah sare.","Kanggo awake dhewe nggunakake: kula badhe nedha.","Saben legena nduweni swara a.","Wulu dununge ing ndhuwur aksara.","Tuladha: ba dadi bu.","Puntadewa kondhang sabar lan jujur.","Punakawan dadi pamomong lan panglipur.","5W+1H: apa, sapa, kapan, ngendi, geneya, kepriye.","Tumindak ala suwe-suwe mesthi konangan.","Rong gatra: sepisan sampiran, kapindho isi.","Tanggal 1 Sura minangka taun anyar Jawa."],
+sej:["Makna itu menunjukkan peristiwa saling berhubungan seperti cabang pohon.","Kebalikannya sinkronik.","Heuristik berarti mencari dan mengumpulkan sumber.","Ada kritik ekstern (keaslian fisik) dan intern (isi).","Interpretasi dilakukan sebelum penulisan.","Sumber sekunder dibuat oleh orang yang tidak mengalami langsung.","Anakronisme harus dihindari dalam penulisan sejarah.","Nama itu berarti manusia kera yang berjalan tegak.","Di sana banyak ditemukan fosil Homo erectus.","Sering dijuluki “hobbit” Flores.","Hasil budayanya kapak persegi dan kapak lonjong.","Contohnya punden berundak, menhir, dolmen.","Yupa adalah tiang batu untuk upacara kurban.","Prasasti itu memuat jejak telapak kaki raja.","Letaknya strategis di Selat Malaka.","Selesai pada masa Samaratungga.","Diucapkan saat diangkat menjadi Mahapatih.","Ia memanfaatkan pasukan Mongol untuk mengalahkan Jayakatwang.","Berkembang sekitar abad ke-13.","Demak tumbuh saat Majapahit melemah."],
+ipas:["Satuan pokok lain: meter, sekon, ampere, kelvin.","Kebalikannya disebut mengkristal atau deposisi.","Perubahan fisika tidak menghasilkan zat baru.","Air termasuk senyawa.","Contoh: energi kimia baterai menjadi cahaya.","Sebagian energi juga menjadi panas dan bunyi.","Terbarukan artinya dapat pulih dalam waktu singkat.","Ini adalah Hukum II Newton.","Kelajuan adalah jarak dibagi waktu.","Mitokondria berperan dalam respirasi.","Produsen menjadi awal rantai makanan.","Komensalisme: satu untung, yang lain tidak terpengaruh.","Peningkatannya memicu pemanasan global.","Sekunder dan tersier dipenuhi sesudahnya.","Karena langka, manusia harus memilih.","Keseimbangan terjadi saat permintaan sama dengan penawaran.","Ketiga kegiatan pokok ekonomi saling berkaitan.","Sosialisasi membentuk kepribadian.","Pendorongnya antara lain lapangan kerja di kota.","Letak geografis dilihat dari posisi nyata di muka bumi."],
+inf:["Bagian kecil lebih mudah diselesaikan dan diuji.","Peta adalah contoh abstraksi dari wilayah nyata.","Algoritma harus jelas dan punya akhir.","Keputusan punya cabang ya dan tidak.","Nilai posisi dari kanan: 1, 2, 4, 8.","Cara lain: bagi 2 berulang dan baca sisa dari bawah.","Satu bit bernilai 0 atau 1.","CPU terdiri atas ALU, control unit, dan register.","ROM bersifat tetap.","Input memasukkan data ke komputer.","Sistem operasi mengelola perangkat keras dan lunak.","WAN mencakup wilayah sangat luas.","Router memilih jalur paket data.","Jangan pernah membagikan kode OTP.","Aktifkan juga verifikasi dua langkah.","Tanda titik dua berarti rentang.","Tiap langkah membuang separuh data.","Contoh: tombol undo.","Perulangan perlu kondisi berhenti.","Termasuk pelanggaran etika dan hak cipta."]};
+
+// Soal baru: [soal, benar, salah, salah, salah, pembahasan]
+const NEW={
+pai:[
+["Seorang siswa tetap belajar sungguh-sungguh lalu menyerahkan hasil ujian kepada Allah. Sikap ini disebut …","Tawakal","Pasrah tanpa usaha","Qana'ah","Takabur","Tawakal dilakukan setelah ikhtiar maksimal. Menyerah tanpa usaha bukan tawakal, karena Islam memerintahkan usaha lebih dulu lalu bersandar kepada Allah."],
+["Merasa cukup atas rezeki yang diperoleh setelah berusaha disebut …","Qana'ah","Tamak","Israf","Hasad","Qana'ah bukan berarti berhenti berusaha. Orang yang qana'ah tetap bekerja, tetapi hatinya tidak serakah dan tidak iri."],
+["Menunda tugas terus-menerus bertentangan dengan etos kerja Islam, terutama nilai …","Disiplin dan tanggung jawab","Husnuzan","Haya' kepada tetangga","Zuhud","Etos kerja Islami meliputi niat ikhlas, disiplin, jujur, dan tanggung jawab. Menunda membuat amanah terbengkalai."],
+["Hadis yang menyatakan “malu adalah sebagian dari iman” menunjukkan bahwa …","Rasa malu mendorong ketaatan dan mencegah maksiat","Orang beriman tidak boleh tampil di depan umum","Malu bertanya itu terpuji","Iman hanya berupa perasaan","Malu yang dimaksud adalah malu berbuat dosa. Malu bertanya atau malu berbuat baik bukan haya' yang terpuji."],
+["Akad jual beli dengan penjual memberitahukan harga pokok dan keuntungan disebut …","Murabahah","Mudharabah","Musyarakah","Qardh","Pada murabahah, margin disepakati terbuka. Bank syariah memakainya misalnya untuk pembiayaan kendaraan: bank membeli lalu menjual kepada nasabah."],
+["Kerja sama dua pihak atau lebih yang sama-sama menanam modal disebut …","Musyarakah","Mudharabah","Ijarah","Wadi'ah","Bedanya dengan mudharabah: pada musyarakah semua mitra menyetor modal, sedangkan mudharabah modal berasal dari satu pihak."],
+["Unsur ketidakjelasan dalam transaksi yang dilarang syariat disebut …","Gharar","Maisir","Riba","Ihsan","Gharar contohnya menjual ikan yang masih di laut. Maisir adalah untung-untungan atau judi, sedangkan riba adalah tambahan yang diharamkan."],
+["Titipan yang harus dijaga dan dikembalikan saat diminta pemiliknya dikenal dengan akad …","Wadi'ah","Ijarah","Murabahah","Hibah","Tabungan di bank syariah dapat memakai akad wadi'ah. Ini juga melatih sifat amanah."],
+["Ulama yang berperan penting dalam dakwah di Sumatra Barat melalui surau adalah …","Syekh Burhanuddin Ulakan","Sunan Drajat","Datuk Ri Bandang","Sunan Giri","Syekh Burhanuddin mengembangkan Islam lewat surau sebagai pusat belajar. Datuk Ri Bandang dikenal berdakwah di Sulawesi Selatan."],
+["Saluran penyebaran Islam melalui pendirian lembaga seperti pesantren disebut jalur …","Pendidikan","Perdagangan","Perkawinan","Kesenian","Saluran islamisasi mencakup perdagangan, perkawinan, pendidikan, tasawuf, kesenian, dan politik. Pesantren melahirkan kader dai yang kembali ke daerahnya."],
+["Cabang iman yang berkaitan dengan lisan adalah …","Membaca Al-Qur'an dan berzikir","Meyakini hari akhir","Menyingkirkan duri","Ikhlas dalam hati","Cabang iman dikelompokkan menjadi amalan hati (niat, ikhlas), lisan (zikir, tilawah, berkata baik), dan anggota badan (salat, menolong)."],
+["Seseorang sengaja menceritakan amalnya agar didengar dan dipuji. Ini disebut …","Sum'ah","Riya' fi'li","Ujub","Tabayun","Sum'ah berasal dari kata mendengar. Riya' berkaitan dengan memperlihatkan, sedangkan ujub adalah kagum pada diri sendiri walau tidak dipamerkan."],
+["Sikap memeriksa kebenaran berita sebelum menyebarkannya disebut …","Tabayun","Tajassus","Ghibah","Namimah","Tabayun diperintahkan dalam QS. Al-Hujurat ayat 6. Ini sangat penting di media sosial agar tidak menyebarkan hoaks."],
+["Mencari-cari kesalahan orang lain disebut …","Tajassus","Tasamuh","Tabayun","Tawadhu'","Tajassus dilarang dalam QS. Al-Hujurat ayat 12. Contohnya mengintip isi ponsel teman untuk mencari aibnya."],
+["Salah satu hikmah menjauhi zina adalah …","Terjaganya kehormatan dan nasab","Bertambahnya harta","Terhindar dari kewajiban","Mudah menjadi terkenal","Dalam maqashid syariah, hal ini termasuk hifzhun-nasl, yaitu menjaga keturunan, sekaligus melindungi martabat manusia."],
+["Menjaga akal dalam maqashid syariah diwujudkan antara lain dengan …","Menjauhi khamar dan narkoba","Menyimpan harta","Membangun rumah","Memperbanyak tidur","Hifzhul-'aql melarang segala yang merusak akal dan mendorong menuntut ilmu."],
+["Ijtihad dengan menyamakan hukum kasus baru dengan kasus lama karena kesamaan 'illat disebut …","Qiyas","Ijma'","Istishab","Nasakh","Contoh: narkoba diqiyaskan dengan khamar karena sama-sama memabukkan. 'Illat adalah sebab hukum."],
+["Kompetisi dalam kebaikan yang benar ditunjukkan oleh …","Saling memotivasi belajar tanpa menyontek","Menjatuhkan teman agar juara","Memamerkan sedekah","Menyembunyikan buku teman","Fastabiqul khairat menilai tujuan sekaligus cara. Cara curang menghilangkan nilai kebaikannya."],
+["Perkara yang tidak memutus pahala setelah seseorang wafat antara lain …","Ilmu yang bermanfaat","Harta yang disimpan","Gelar akademik","Rumah megah","Hadis menyebut tiga: sedekah jariyah, ilmu yang bermanfaat, dan anak saleh yang mendoakan."],
+["Kitab hadis susunan Imam Bukhari dikenal dengan …","Shahih al-Bukhari","Al-Muwatta'","Al-Umm","Ihya' 'Ulumuddin","Al-Muwatta' karya Imam Malik, Al-Umm karya Imam Syafi'i, dan Ihya' karya Al-Ghazali."]],
+ppkn:[
+["Gagasan Mr. Soepomo tentang dasar negara menekankan paham …","Negara integralistik","Liberalisme","Federalisme","Monarki","Integralistik memandang negara sebagai satu kesatuan yang mengatasi golongan. Soepomo menyampaikannya pada 31 Mei 1945."],
+["Perubahan sila pertama Piagam Jakarta menunjukkan semangat …","Mengutamakan persatuan bangsa","Menang sendiri","Mengabaikan agama","Meniru negara lain","Tujuh kata dihapus agar seluruh golongan merasa menjadi bagian dari Indonesia. Ini contoh kompromi para pendiri bangsa."],
+["Pancasila sebagai ideologi terbuka berarti …","Nilai dasarnya tetap, penerapannya dapat menyesuaikan zaman","Sila-silanya boleh diganti kapan saja","Menerima semua paham tanpa saring","Tidak mengikat siapa pun","Ada nilai dasar (tetap), nilai instrumental (aturan), dan nilai praksis (tindakan). Yang dapat berkembang adalah penjabarannya."],
+["Peraturan perundang-undangan merupakan contoh nilai …","Instrumental","Dasar","Praksis","Estetika","Nilai instrumental menjabarkan nilai dasar ke dalam aturan. Pelaksanaannya sehari-hari disebut nilai praksis."],
+["Amendemen UUD 1945 dilakukan sebanyak …","4 kali","2 kali","5 kali","1 kali","Amendemen berlangsung pada 1999, 2000, 2001, dan 2002. Salah satu hasilnya pembatasan masa jabatan presiden."],
+["Masa jabatan Presiden setelah amendemen adalah …","5 tahun, dapat dipilih kembali sekali untuk jabatan yang sama","5 tahun tanpa batas","7 tahun sekali saja","4 tahun, tiga periode","Diatur dalam Pasal 7. Pembatasan ini mencegah kekuasaan menumpuk terlalu lama."],
+["Lembaga perwakilan daerah di tingkat pusat adalah …","DPD","DPRD","MA","BPK","DPD mewakili setiap provinsi dan membahas antara lain otonomi daerah. DPRD berada di tingkat daerah."],
+["Fungsi DPR menurut UUD 1945 adalah …","Legislasi, anggaran, dan pengawasan","Eksekusi, yudikasi, dan audit","Pertahanan dan keamanan","Menguji undang-undang","Ketiganya diatur dalam Pasal 20A. Menguji UU terhadap UUD adalah tugas Mahkamah Konstitusi."],
+["Asas otonomi daerah yang menyerahkan urusan pusat kepada daerah otonom disebut …","Desentralisasi","Sentralisasi","Dekonsentrasi","Federalisasi","Dekonsentrasi adalah pelimpahan wewenang kepada wakil pusat di daerah, sedangkan desentralisasi menyerahkan urusan kepada daerah otonom."],
+["Asas kewarganegaraan berdasarkan keturunan disebut …","Ius sanguinis","Ius soli","Apatride","Bipatride","Sanguinis berarti darah, soli berarti tanah (tempat lahir). Indonesia terutama menganut ius sanguinis."],
+["Orang yang tidak memiliki kewarganegaraan disebut …","Apatride","Bipatride","Multipatride","Ekspatriat","Awalan “a” berarti tanpa. Bipatride memiliki dua kewarganegaraan."],
+["Membela negara merupakan hak dan kewajiban yang diatur dalam Pasal …","27 ayat (3)","29 ayat (1)","33 ayat (3)","31 ayat (1)","Pelajar dapat membela negara lewat belajar tekun, menaati hukum, dan menjaga persatuan, bukan hanya dengan senjata."],
+["Bumi, air, dan kekayaan alam dikuasai negara untuk kemakmuran rakyat diatur dalam …","Pasal 33 ayat (3)","Pasal 30","Pasal 34","Pasal 28","Dikuasai negara berarti diatur dan dikelola agar manfaatnya dirasakan rakyat banyak."],
+["Konflik antarkelompok sebaiknya diselesaikan lewat pihak ketiga yang membantu perundingan tanpa memutus, yaitu …","Mediasi","Arbitrasi","Ajudikasi","Koersi","Mediator hanya memfasilitasi. Arbiter memberi keputusan, ajudikasi lewat pengadilan, koersi dengan paksaan."],
+["Integrasi nasional terancam apabila …","Muncul diskriminasi dan ketimpangan","Warga bergotong royong","Bahasa Indonesia digunakan","Ada toleransi","Rasa tidak adil memicu kecemburuan dan perpecahan. Pemerataan serta sikap saling menghargai memperkuat integrasi."],
+["Primordialisme adalah …","Ikatan berlebihan pada asal-usul seperti suku atau agama","Cinta tanah air","Sikap terbuka pada budaya lain","Pemerataan pembangunan","Kecintaan pada asal-usul wajar, tetapi jika berlebihan dapat membuat orang menolak kelompok lain."],
+["Sila ketiga Pancasila tercermin dalam …","Mengutamakan persatuan saat timnas bertanding","Beribadah tepat waktu","Memaksakan pendapat","Menimbun barang","Sila ketiga Persatuan Indonesia: bangga sebagai bangsa dan menempatkan kepentingan bersama di atas golongan."],
+["Norma yang sanksinya tegas dan dipaksakan oleh negara adalah norma …","Hukum","Kesopanan","Kesusilaan","Adat pergaulan","Norma lain sanksinya berupa teguran, rasa bersalah, atau pengucilan. Norma hukum ditegakkan aparat."],
+["Lembaga penyelenggara pemilu di Indonesia adalah …","KPU","KPK","KY","MPR","KPU menyelenggarakan, Bawaslu mengawasi, dan DKPP menangani etika penyelenggara."],
+["Asas pemilu “Luber Jurdil” memuat huruf R yang berarti …","Rahasia","Rakyat","Rasional","Resmi","Luber Jurdil: langsung, umum, bebas, rahasia, jujur, dan adil."]],
+bin:[
+["Bacalah: “Kunang-kunang adalah serangga yang mampu menghasilkan cahaya.” Kalimat itu termasuk …","Pernyataan umum (definisi)","Deskripsi manfaat","Koda","Argumentasi","Kalimat definisi memakai kata “adalah” untuk mengenalkan objek, sehingga cocok sebagai pembuka LHO."],
+["Kalimat definisi ditandai kata …","adalah, ialah, merupakan","tetapi, namun","lalu, kemudian","wah, aduh","Kopula adalah, ialah, merupakan menghubungkan istilah dengan pengertiannya."],
+["Verba material terdapat pada kalimat …","Lebah mengumpulkan nektar.","Lebah adalah serangga.","Lebah sangat kecil.","Itu merupakan sarang.","Verba material menunjukkan tindakan fisik yang dapat diamati, seperti mengumpulkan, terbang, membangun."],
+["Bagian anekdot yang berisi puncak masalah atau kejanggalan adalah …","Krisis","Abstraksi","Orientasi","Koda","Di bagian krisis kelucuan dan sindiran biasanya muncul. Abstraksi hanya gambaran awal."],
+["Pertanyaan retoris adalah pertanyaan yang …","Tidak memerlukan jawaban","Harus dijawab ya atau tidak","Dipakai untuk wawancara","Selalu salah","Contoh: “Siapa yang tidak ingin sehat?” Tujuannya menegaskan atau menyindir."],
+["Nilai moral hikayat dapat ditemukan melalui …","Sikap dan perbuatan tokoh","Jumlah halaman","Jenis huruf","Nama penerbit","Perhatikan tindakan tokoh dan akibatnya. Tokoh jujur yang akhirnya selamat mengajarkan nilai kejujuran."],
+["“Maka Hang Tuah pun berjalanlah.” Partikel -lah dan kata “maka” menunjukkan ciri …","Bahasa Melayu klasik","Bahasa ilmiah","Bahasa gaul","Bahasa iklan","Hikayat banyak memakai partikel -lah, pun, serta kata maka sebagai penanda urutan cerita."],
+["Kalimat tesis yang tepat untuk eksposisi adalah …","Sekolah perlu membatasi plastik sekali pakai.","Pada suatu hari ada kantong plastik.","Siapkan gunting dan lem.","Aduh, plastik lagi!","Tesis menyatakan sikap yang dapat didukung argumen. Pilihan lain merupakan narasi, prosedur, atau seruan."],
+["Konjungsi kausalitas terdapat pada …","Banjir terjadi karena saluran tersumbat.","Ia membaca lalu tidur.","Mau teh atau kopi?","Ia kaya tetapi sederhana.","Kausalitas = sebab-akibat, penandanya karena, sebab, sehingga, oleh karena itu."],
+["Urutan struktur teks negosiasi yang tepat adalah …","Orientasi, pengajuan, penawaran, persetujuan, penutup","Tesis, koda, argumen","Penutup, penawaran, orientasi","Judul, alat, bahan","Negosiasi diawali pembukaan, lalu ada permintaan, tawar-menawar, kesepakatan, dan penutup."],
+["Kalimat efektif adalah …","Para siswa sedang belajar.","Para siswa-siswa sedang belajar.","Banyak para siswa belajar.","Siswa-siswa semua sedang pada belajar.","“Para”, kata ulang, dan “banyak” sama-sama menandai jamak, jadi cukup pakai satu."],
+["Penulisan yang sesuai EYD adalah …","Kami tinggal di Jalan Melati, Surakarta.","Kami tinggal di jalan melati, surakarta.","Kami tinggal dijalan Melati, Surakarta.","kami tinggal di Jalan Melati Surakarta","Nama jalan dan kota diawali kapital, “di” penunjuk tempat dipisah, dan awal kalimat berhuruf kapital."],
+["Kata serapan baku yang tepat adalah …","analisis","analisa","analisys","analisah","Bentuk baku dari analysis adalah analisis. Contoh serupa: hipotesis, sintesis."],
+["Ide pokok “Membaca memperluas wawasan. Dengan membaca, kosakata bertambah. Pemahaman pun meningkat.” adalah …","Manfaat membaca","Cara membeli buku","Jenis kosakata","Sulitnya membaca","Semua kalimat mendukung kalimat pertama, jadi gagasan utamanya manfaat membaca."],
+["Majas “Suaranya menggelegar membelah langit” adalah …","Hiperbola","Litotes","Ironi","Simile","Hiperbola melebih-lebihkan. Litotes merendahkan diri, ironi menyindir halus, simile memakai kata pembanding."],
+["“Rapi sekali kamarmu sampai kasurnya tak terlihat.” Majas yang digunakan …","Ironi","Personifikasi","Metonimia","Litotes","Ironi mengatakan kebalikan dari kenyataan untuk menyindir."],
+["Simpulan yang tepat dalam teks observasi harus …","Didasarkan pada data pengamatan","Berdasarkan dugaan","Mengikuti pendapat teman","Dibuat sebelum mengamati","LHO bersifat ilmiah sehingga simpulan harus dapat dilacak pada data."],
+["Kata ulang yang menyatakan “menyerupai” adalah …","mobil-mobilan","rumah-rumah","berjalan-jalan","sayur-mayur","Mobil-mobilan berarti benda yang menyerupai mobil. Rumah-rumah menyatakan jamak."],
+["Frasa nominal terdapat pada …","gedung sekolah baru","sedang berlari","sangat indah","akan pergi","Frasa nominal berinti kata benda (gedung). Lainnya berinti kata kerja atau sifat."],
+["Imbuhan me- pada kata “sapu” menghasilkan …","menyapu","mesapu","mensapu","mempersapu","Huruf awal s luluh menjadi ny. Kaidah ini disebut KPST: k, p, s, t luluh."]],
+big:[
+["Read: “Dina has been learning guitar for two years.” This means she …","started two years ago and is still learning","stopped two years ago","will learn in two years","learned only once","Present perfect continuous menunjukkan kegiatan yang dimulai di masa lalu dan masih berlangsung. Pola: has/have been + V-ing."],
+["Which sentence uses the present perfect correctly?","I have finished my homework.","I have finish my homework.","I has finished my homework.","I have finished it yesterday.","Pola: have/has + V3. Keterangan waktu spesifik seperti yesterday memakai simple past."],
+["While I ___ , the phone rang.","was studying","study","have studied","am studying","Past continuous (was/were + V-ing) untuk kegiatan yang sedang berlangsung lalu dipotong kejadian lain (simple past)."],
+["Her grandmother ___ in Bandung when she was young.","lived","lives","is living","has live","“When she was young” menunjukkan masa lampau, jadi gunakan V2."],
+["We ___ going to visit the museum next week.","are","will","do","have","Be going to + V1 menyatakan rencana: we are going to visit."],
+["Read: “First, we packed. Then we left. Finally, we arrived.” The underlined words are …","sequence connectors","adjectives","pronouns","modal verbs","First, then, finally mengurutkan peristiwa, ciri khas recount text."],
+["Read: “My cat is small, with soft white fur and bright blue eyes.” The text mainly …","describes a pet","tells a past event","gives instructions","argues an opinion","Banyak kata sifat (small, soft, bright) menunjukkan descriptive text."],
+["The synonym of “enormous” is …","huge","tiny","narrow","weak","Enormous berarti sangat besar, sama dengan huge."],
+["“The test was so easy that everyone passed.” The sentence shows …","cause and effect","comparison","contrast","choice","Pola so + adjective + that menyatakan akibat."],
+["___ it was raining, they kept playing.","Although","Because","So","Or","Although menyatakan pertentangan: hujan tetapi tetap bermain."],
+["You ___ wear a helmet when riding a motorcycle. It is the law.","must","might","may","would","Must menyatakan keharusan kuat. Might dan may menyatakan kemungkinan."],
+["There isn't ___ water in the bottle.","much","many","few","a number of","Water tidak dapat dihitung sehingga memakai much. Many untuk benda yang dapat dihitung."],
+["The girl ___ is singing is my sister.","who","which","where","whose","Who menggantikan orang sebagai subjek. Which untuk benda, whose untuk kepemilikan."],
+["She enjoys ___ novels.","reading","to read","read","reads","Setelah enjoy gunakan gerund (V-ing). Sama halnya dengan avoid dan finish."],
+["He asked, “Are you ready?” In reported speech: He asked …","if I was ready","that am I ready","was I ready","if are you ready","Yes/no question memakai if/whether, urutan menjadi S + V, dan tense mundur."],
+["“Would you mind opening the window?” is a …","polite request","strong order","promise","compliment","Would you mind + V-ing adalah permintaan sopan. Jawaban setuju: Not at all."],
+["I'm interested ___ photography.","in","on","at","with","Pasangan tetap: interested in, good at, afraid of, depend on."],
+["The adverb form of “careful” is …","carefully","carefulness","care","caring","Banyak adverb dibentuk dari adjective + -ly. Contoh: He drives carefully."],
+["Read: “Tono was nervous, but after his speech everyone applauded.” At the end, Tono probably felt …","relieved and proud","angry","bored","jealous","Tepuk tangan menandakan pidatonya sukses, jadi wajar ia lega dan bangga."],
+["Choose the correct sentence.","He doesn't like coffee.","He don't like coffee.","He doesn't likes coffee.","He not like coffee.","Untuk he/she/it gunakan doesn't, lalu kata kerja kembali ke bentuk dasar."]],
+pjok:[
+["Komponen kebugaran untuk melakukan gerakan dalam waktu sesingkat-singkatnya adalah …","Kecepatan","Kelenturan","Keseimbangan","Daya tahan","Kecepatan dilatih misalnya dengan sprint 30–60 meter berulang disertai istirahat cukup."],
+["Tes lari 12 menit (Cooper) mengukur …","Daya tahan jantung dan paru","Kelenturan","Daya ledak","Ketepatan","Jarak yang ditempuh menggambarkan kemampuan tubuh memakai oksigen (kapasitas aerobik)."],
+["Latihan untuk meningkatkan kelenturan adalah …","Peregangan (stretching)","Angkat beban maksimal","Sprint","Shuttle run","Peregangan memperluas ruang gerak sendi. Tahan tanpa menyentak sekitar 15–30 detik."],
+["Latihan melompat-lompat (plyometric) terutama meningkatkan …","Daya ledak tungkai","Kelenturan leher","Ketepatan","Keseimbangan statis","Daya ledak = kekuatan dikali kecepatan, penting untuk smash voli dan lompat jauh."],
+["Denyut nadi maksimal perkiraan orang usia 16 tahun menurut rumus 220 − usia adalah …","204","236","180","160","220 − 16 = 204 denyut per menit. Ini perkiraan untuk mengatur intensitas latihan."],
+["IMT dihitung dengan rumus …","berat (kg) / tinggi² (m²)","tinggi / berat","berat × tinggi","berat / tinggi (cm)","Indeks Massa Tubuh adalah alat skrining sederhana, tidak membedakan otot dan lemak."],
+["Dalam sepak bola, menendang untuk umpan pendek yang akurat paling tepat memakai …","Kaki bagian dalam","Ujung jari kaki","Tumit","Lutut","Bidang kaki bagian dalam lebar dan rata sehingga arah bola lebih terkontrol."],
+["Passing bawah bola voli dikenai pada bagian …","Lengan bawah","Telapak tangan terbuka","Siku","Bahu","Kedua tangan dirapatkan, lengan lurus, dan tenaga dibantu tolakan kaki."],
+["Gerakan memutar badan dengan satu kaki sebagai poros dalam basket disebut …","Pivot","Travelling","Lay up","Rebound","Kaki poros tidak boleh berpindah. Jika berpindah tanpa dribel disebut travelling."],
+["Tembakan sambil melayang setelah dua langkah dalam basket adalah …","Lay up","Free throw","Chest pass","Jump ball","Lay up terdiri dari menangkap bola, dua langkah, lalu melepas bola dekat ring."],
+["Servis bulu tangkis harus dilakukan dengan …","Pukulan dari bawah","Smash dari atas","Dua raket","Melompat","Saat servis, kok dipukul dari bawah sesuai batas tinggi yang ditentukan aturan."],
+["Tahapan lompat jauh yang benar adalah …","Awalan, tolakan, melayang, mendarat","Tolakan, awalan, mendarat","Melayang, awalan, tolakan","Awalan, mendarat, tolakan","Awalan membangun kecepatan, tolakan mengubahnya menjadi lompatan."],
+["Gaya dalam tolak peluru yang menggunakan posisi membelakangi sektor tolakan disebut gaya …","O'Brien","Fosbury","Straddle","Gunting","Gaya O'Brien memperpanjang lintasan dorongan. Fosbury dan straddle adalah gaya lompat tinggi."],
+["Guling depan yang aman diawali dengan bagian tubuh yang menyentuh matras, yaitu …","Tengkuk","Ubun-ubun","Wajah","Punggung bawah","Dagu ditempelkan ke dada agar tengkuk yang menyentuh matras, bukan kepala atas."],
+["Langkah dasar senam irama berlandaskan pada …","Irama atau ketukan","Kecepatan maksimal","Beban berat","Jarak tempuh","Senam ritmik menekankan kesesuaian gerak, irama, dan kelenturan."],
+["Olahraga aerobik adalah …","Jogging 30 menit","Angkat beban satu kali","Lompat tinggi","Sprint 60 m","Aerobik berintensitas sedang, berlangsung lama, dan memakai oksigen sebagai sumber utama energi."],
+["Prinsip latihan yang menaikkan beban bertahap disebut …","Beban berlebih progresif","Spesialisasi","Reversibilitas","Individualisasi","Tubuh beradaptasi bila beban sedikit di atas kebiasaan lalu ditambah perlahan."],
+["Pertolongan awal saat teman pingsan di lapangan adalah …","Cek keamanan dan respons, lalu panggil bantuan","Langsung diberi minum","Diguncang keras","Ditinggalkan","Orang tak sadar tidak boleh diberi minum karena bisa tersedak. Panggil guru atau petugas medis."],
+["HIV tidak menular melalui …","Berjabat tangan","Jarum suntik bergantian","Transfusi darah tercemar","Ibu ke bayi","HIV menular lewat cairan tubuh tertentu, bukan sentuhan biasa. Karena itu penyintas tidak perlu dijauhi."],
+["Kebutuhan tidur yang dianjurkan untuk remaja adalah sekitar …","8–10 jam","3–4 jam","5 jam","14 jam","Tidur cukup membantu pemulihan otot, konsentrasi, dan daya tahan tubuh."]],
+jawa:[
+["Tembang sing wewatake grapyak, enom, lan semangat yaiku …","Sinom","Megatruh","Maskumambang","Pocung","Sinom nggambarake mangsa enom, cocog kanggo pitutur sing grapyak."],
+["Tembang sing nggambarake wong mati dibungkus yaiku …","Pocung","Mijil","Sinom","Gambuh","Pocung digandhengake karo pocong. Watake uga bisa sembrana lan lucu."],
+["Tembang sing ngemot rasa tresna lan kesengsem yaiku …","Asmaradana","Pangkur","Durma","Megatruh","Asmara tegese tresna. Durma wewatake keras, Megatruh sedhih."],
+["Tembang Durma wewatake …","Keras lan nesu","Alus lan tresna","Lucu","Susah banget","Durma kerep dienggo nggambarake perang utawa rasa nesu."],
+["Cacahing wanda saben gatra diarani …","Guru wilangan","Guru gatra","Guru lagu","Guru basa","Wilangan tegese etungan. Wanda yaiku suku kata."],
+["Unen-unen “Ajining dhiri saka lathi” tegese …","Pangajine wong gumantung saka omongane","Wong kudu sugih","Wong kudu ayu","Aja lunga adoh","Lathi tegese ilat utawa omongan. Mula kudu ngati-ati yen guneman."],
+["“Alon-alon waton kelakon” tegese …","Tumindak ngati-ati sing penting kasil","Kerja cepet-cepet","Ora usah kerja","Seneng turu","Pitutur iki ngajari sabar lan teliti, dudu males."],
+["“Kaya banyu karo lenga” kalebu …","Saloka utawa unen-unen pepindhan sing ora bisa rukun","Parikan","Tembang","Pawarta","Banyu lan lenga ora bisa nyawiji, minangka pepindhan wong sing ora rukun."],
+["Cangkriman yaiku …","Unen-unen bedhekan","Crita dawa","Pidhato","Tembang gedhe","Tuladha: pitik walik saba kebon (wangsulane: nanas)."],
+["Ngoko alus yaiku …","Basa ngoko kecampuran krama inggil","Basa krama kabeh","Basa ngoko kabeh","Basa asing","Digunakake marang kanca raket sing tetep diajeni."],
+["Tembung krama inggile “lunga” yaiku …","Tindak","Kesah","Mlaku","Mulih","Kesah iku krama; tindak krama inggil kanggo wong sing diajeni."],
+["Tembung krama inggile “omah” yaiku …","Dalem","Griya","Wisma cilik","Kandhang","Griya iku krama, dalem krama inggil."],
+["Ukara “Simbah lagi siram” tegese simbah lagi …","Adus","Turu","Mangan","Lunga","Siram yaiku krama inggil saka adus."],
+["Sandhangan layar digunakake kanggo sesigeg …","r","h","ng","n","Layar = r, wignyan = h, cecak = ng."],
+["Tandha ing aksara Jawa kanggo mateni swara aksara yaiku …","Pangkon","Taling","Wulu","Cecak","Pangkon ndadekake aksara legena dadi konsonan mati."],
+["Unsur crita sing nuduhake panggonan, wektu, lan swasana yaiku …","Latar","Alur","Tema","Amanat","Latar utawa setting dadi papan kedadeyan crita."],
+["Pesen sing arep ditularake pangripta diarani …","Amanat","Paraga","Alur","Irah-irahan","Amanat bisa dipethik saka tumindake paraga."],
+["Raden Werkudara uga kondhang kanthi jeneng …","Bima","Arjuna","Karna","Gatotkaca","Bima iku Pandhawa nomer loro, gagah lan jujur. Anake Gatotkaca."],
+["Deskripsi “Candhi Prambanan dhuwur lan endah” kalebu teks …","Deskripsi","Prosedur","Pawarta lelayu","Pacelathon","Teks deskripsi nggambarake objek supaya pamaca kaya weruh dhewe."],
+["Isine parikan ana ing …","Gatra kapindho utawa separo pungkasan","Irah-irahan","Gatra kapisan wae","Ora ana isine","Separo kapisan dadi sampiran, separo sabanjure dadi isi."]],
+sej:[
+["Cara berpikir yang meluas dalam ruang pada waktu tertentu disebut …","Sinkronik","Diakronik","Kronologis","Linear","Sinkronik mengkaji struktur sosial, ekonomi, atau politik pada satu masa secara mendalam."],
+["Pembagian waktu sejarah ke dalam babak tertentu disebut …","Periodisasi","Kronik","Anakronisme","Heuristik","Periodisasi memudahkan memahami perubahan, misalnya praaksara, Hindu-Buddha, Islam, dan kolonial."],
+["Hubungan sebab-akibat dalam peristiwa sejarah disebut …","Kausalitas","Kronologi","Subjektivitas","Generalisasi","Sejarah tidak hanya menanyakan kapan, tetapi mengapa sesuatu terjadi dan apa dampaknya."],
+["Sejarah sebagai peristiwa memiliki sifat …","Sekali terjadi dan tidak terulang persis","Bisa diulang di laboratorium","Selalu fiktif","Belum terjadi","Karena unik, sejarah direkonstruksi lewat sumber, bukan eksperimen."],
+["Prasasti dan arsip termasuk sumber …","Tertulis","Lisan","Audiovisual saja","Fiksi","Jenis sumber: tertulis, lisan, benda, dan rekaman."],
+["Masa praaksara adalah masa ketika manusia …","Belum mengenal tulisan","Belum mengenal api","Belum hidup berkelompok","Sudah memakai logam saja","Praaksara berakhir pada waktu berbeda di tiap daerah, tergantung kapan tulisan dikenal."],
+["Ciri kehidupan masa berburu dan meramu tingkat sederhana adalah …","Nomaden","Menetap permanen","Berdagang antarbenua","Bertani sawah","Mereka berpindah mengikuti ketersediaan makanan dan air."],
+["Kjokkenmoddinger adalah …","Tumpukan sampah kerang","Gua hunian","Kapak perunggu","Peti kubur batu","Peninggalan Mesolitikum ini banyak ditemukan di pesisir timur Sumatra."],
+["Alat perunggu berbentuk seperti dandang terbalik disebut …","Nekara","Menhir","Sarkofagus","Beliung","Nekara dipakai antara lain untuk upacara. Ukuran yang lebih ramping disebut moko."],
+["Kepercayaan bahwa benda memiliki roh disebut …","Animisme","Dinamisme","Totemisme","Monoteisme","Animisme percaya pada roh; dinamisme percaya benda memiliki kekuatan gaib."],
+["Teori masuknya Hindu-Buddha yang menekankan peran kaum bangsawan/prajurit adalah …","Teori Ksatria","Teori Brahmana","Teori Waisya","Teori Arus Balik","Brahmana = pendeta, Waisya = pedagang, Arus Balik = orang Nusantara belajar ke India lalu pulang."],
+["Teori Brahmana dikemukakan oleh …","J.C. van Leur","N.J. Krom","C.C. Berg","F.D.K. Bosch","Van Leur mendukung Brahmana. Krom terkait teori Waisya, Berg teori Ksatria, Bosch teori Arus Balik."],
+["Prasasti Kedukan Bukit berkaitan dengan kerajaan …","Sriwijaya","Kutai","Singasari","Kediri","Prasasti berangka 682 M ini menceritakan perjalanan suci (siddhayatra) Dapunta Hyang."],
+["Candi Prambanan bercorak …","Hindu","Buddha","Islam","Konghucu","Prambanan dipersembahkan terutama bagi Trimurti, peninggalan Mataram Kuno."],
+["Raja Singasari yang mengirim Ekspedisi Pamalayu adalah …","Kertanegara","Ken Arok","Anusapati","Tohjaya","Ekspedisi 1275 bertujuan memperluas pengaruh dan menghadapi ancaman Mongol."],
+["Raja Mataram Islam yang menyerang Batavia pada 1628 dan 1629 adalah …","Sultan Agung","Panembahan Senopati","Amangkurat I","Raden Patah","Serangan gagal antara lain karena perbekalan dan jarak. Sultan Agung juga menyusun kalender Jawa."],
+["Sultan Banten yang membawa kerajaannya ke masa kejayaan dan melawan VOC adalah …","Sultan Ageng Tirtayasa","Sultan Hasanuddin","Sultan Iskandar Muda","Sultan Baabullah","Hasanuddin dari Gowa, Iskandar Muda dari Aceh, Baabullah dari Ternate."],
+["Kerajaan Aceh mencapai puncak kejayaan pada masa …","Sultan Iskandar Muda","Sultan Ali Mughayat Syah","Sultan Trenggono","Sultan Nuku","Pada awal abad ke-17 Aceh kuat dalam perdagangan lada dan militer."],
+["Akulturasi budaya Islam dan Hindu tampak pada …","Atap tumpang Masjid Demak","Stupa Borobudur","Arca Siwa","Yupa","Masjid memakai atap bersusun yang sudah dikenal dalam arsitektur sebelum Islam."],
+["Sejarah sebagai ilmu mensyaratkan …","Metode dan bukti yang dapat diuji","Cerita turun-temurun saja","Pendapat penguasa","Ramalan","Ciri ilmiah: empiris, punya objek, teori, metode, dan generalisasi."]],
+ipas:[
+["Dalam percobaan, variabel yang sengaja diubah disebut variabel …","Bebas","Terikat","Kontrol","Acak","Variabel bebas diubah, terikat diukur akibatnya, kontrol dijaga tetap agar percobaan adil."],
+["Urutan metode ilmiah yang tepat adalah …","Rumusan masalah, hipotesis, eksperimen, analisis, simpulan","Simpulan, eksperimen, masalah","Eksperimen, hipotesis, simpulan, masalah","Hipotesis, simpulan, observasi","Hipotesis adalah dugaan sementara yang kemudian diuji."],
+["1,5 km sama dengan …","1.500 m","150 m","15.000 m","15 m","1 km = 1.000 m, sehingga 1,5 × 1.000 = 1.500 m."],
+["Massa jenis benda bermassa 200 g dan bervolume 50 cm³ adalah …","4 g/cm³","0,25 g/cm³","150 g/cm³","10.000 g/cm³","ρ = m/V = 200/50 = 4 g/cm³."],
+["Partikel penyusun inti atom adalah …","Proton dan neutron","Elektron dan proton","Elektron saja","Neutron dan elektron","Elektron bergerak di sekitar inti. Jumlah proton menentukan nomor atom."],
+["Campuran air dan pasir paling mudah dipisahkan dengan …","Filtrasi","Distilasi","Kromatografi","Sublimasi","Pasir tidak larut sehingga tertahan kertas saring."],
+["Energi kinetik benda 2 kg berkecepatan 3 m/s adalah …","9 J","6 J","18 J","3 J","Ek = ½mv² = ½ × 2 × 9 = 9 J."],
+["Perpindahan panas tanpa zat perantara disebut …","Radiasi","Konduksi","Konveksi","Evaporasi","Panas Matahari sampai ke Bumi lewat ruang hampa. Konduksi lewat zat tanpa perpindahan zatnya, konveksi disertai aliran."],
+["Virus disebut parasit obligat karena …","Hanya dapat berkembang biak di dalam sel hidup","Dapat berfotosintesis","Memiliki banyak sel","Hidup di tanah bebas","Virus tidak punya perangkat metabolisme sendiri sehingga membajak sel inang."],
+["Keanekaragaman warna mawar termasuk keanekaragaman tingkat …","Gen","Spesies","Ekosistem","Bioma","Individu satu spesies yang bervariasi menunjukkan perbedaan gen."],
+["Urutan rantai makanan sawah yang benar adalah …","Padi → tikus → ular → elang","Tikus → padi → elang","Elang → ular → padi","Ular → padi → tikus","Aliran energi dimulai dari produsen menuju konsumen tingkat I, II, dan III."],
+["Pengorbanan peluang terbaik lain saat memilih disebut …","Biaya peluang","Biaya produksi","Laba","Pajak","Misalnya memilih belajar berarti mengorbankan waktu bekerja paruh waktu."],
+["Inflasi adalah …","Kenaikan harga umum secara terus-menerus","Turunnya jumlah penduduk","Naiknya harga satu barang sekali","Penurunan semua harga","Inflasi menurunkan daya beli uang. Kenaikan satu barang saja belum tentu inflasi."],
+["Lembaga yang menjaga stabilitas nilai rupiah adalah …","Bank Indonesia","OJK","Koperasi","Pegadaian","BI mengatur kebijakan moneter; OJK mengawasi jasa keuangan."],
+["Interaksi sosial memerlukan syarat …","Kontak sosial dan komunikasi","Uang dan jabatan","Jarak dan waktu","Hukum dan sanksi","Kontak membuka hubungan, komunikasi memberi makna pada pesan."],
+["Naiknya jabatan karyawan menjadi manajer termasuk mobilitas …","Vertikal naik","Horizontal","Vertikal turun","Geografis","Vertikal mengubah lapisan sosial; horizontal berpindah dalam lapisan setara."],
+["Skala peta 1:100.000, jarak peta 5 cm berarti jarak sebenarnya …","5 km","500 m","50 km","0,5 km","5 × 100.000 = 500.000 cm = 5 km."],
+["Garis khayal yang membagi Bumi menjadi belahan utara dan selatan adalah …","Khatulistiwa","Meridian utama","Garis tanggal","Garis kontur","Khatulistiwa berada pada lintang 0°. Meridian utama berada pada bujur 0°."],
+["Lapisan atmosfer tempat terjadinya cuaca adalah …","Troposfer","Stratosfer","Mesosfer","Termosfer","Troposfer paling bawah dan mengandung sebagian besar uap air. Lapisan ozon ada di stratosfer."],
+["Penerapan reduce yang tepat adalah …","Membawa botol minum sendiri","Membakar plastik","Membuang sampah ke sungai","Membeli kemasan sekali pakai","Reduce mencegah sampah muncul. Reuse memakai ulang, recycle mendaur ulang."]],
+inf:[
+["Nilai x setelah: x=3; x=x+4; x=x*2 adalah …","14","10","11","24","Jalankan berurutan: x = 3, lalu 3+4 = 7, lalu 7×2 = 14."],
+["Berapa kali “Halo” dicetak pada: for i from 1 to 5: print(\"Halo\") (batas atas termasuk)?","5","4","6","1","i bernilai 1, 2, 3, 4, 5 sehingga perintah dijalankan lima kali."],
+["Hasil operasi 17 mod 5 adalah …","2","3","5","12","Mod memberi sisa bagi: 17 = 3×5 + 2."],
+["Ekspresi (5 > 3) AND (2 > 4) bernilai …","False","True","5","Error","AND benar hanya jika kedua syarat benar. 2 > 4 salah."],
+["Mengenali bahwa soal-soal antrean punya pola serupa adalah …","Pengenalan pola","Dekomposisi","Enkripsi","Kompilasi","Setelah pola dikenali, solusi yang sama dapat dipakai pada masalah baru."],
+["Pada pengurutan bubble sort, yang dilakukan adalah …","Membandingkan elemen bersebelahan lalu menukarnya jika salah urut","Membagi dua data","Memilih data acak","Menghapus data ganda","Diulang sampai tidak ada lagi pertukaran. Nilai terbesar “menggelembung” ke ujung."],
+["Pada antrean (queue) yang berisi A, B, C masuk berurutan, yang keluar pertama adalah …","A","B","C","Acak","Queue memakai FIFO: yang masuk pertama keluar pertama."],
+["Bilangan heksadesimal F sama dengan desimal …","15","16","10","14","Heksadesimal: 0–9 lalu A=10 sampai F=15."],
+["Alamat unik perangkat pada jaringan berbasis internet protocol disebut …","Alamat IP","URL","Password","Cookie","IP dipakai untuk mengirim paket ke tujuan yang tepat."],
+["Layanan yang menerjemahkan nama domain menjadi alamat IP adalah …","DNS","FTP","SMTP","HTML","DNS ibarat buku kontak internet."],
+["HTTPS lebih aman daripada HTTP karena …","Data dikirim terenkripsi","Lebih berwarna","Tidak butuh internet","Pasti bebas penipuan","Enkripsi melindungi data di perjalanan, tetapi situs penipu pun bisa memakai HTTPS."],
+["Pada spreadsheet, =IF(B2>=75,\"Lulus\",\"Remedial\") dengan B2=75 menghasilkan …","Lulus","Remedial","75","Salah","75 >= 75 bernilai benar karena tanda >= mencakup sama dengan."],
+["Alamat sel yang tetap saat rumus disalin ditulis …","$A$1","A1","#A1","A$","Tanda $ mengunci kolom dan baris, disebut referensi absolut."],
+["Fungsi untuk mencari nilai tertinggi pada spreadsheet adalah …","MAX","SUM","COUNT","ABS","Contoh =MAX(A1:A10). Kebalikannya MIN."],
+["Perangkat lunak yang merusak atau mencuri data disebut …","Malware","Firmware","Freeware","Middleware","Cegah dengan memperbarui sistem dan tidak memasang aplikasi dari sumber tak jelas."],
+["Jejak data yang tertinggal saat beraktivitas di internet disebut …","Jejak digital","Bandwidth","Cache memori CPU","Metadata printer","Unggahan dapat tersimpan lama, jadi pikirkan dulu sebelum membagikan."],
+["Faktor autentikasi tambahan selain kata sandi disebut …","Verifikasi dua langkah","Defragmentasi","Kompresi","Format ulang","Walau sandi bocor, penyerang masih butuh faktor kedua."],
+["1 KB (basis biner) sama dengan …","1.024 byte","100 byte","8 byte","10.000 byte","2¹⁰ = 1.024. Produsen penyimpanan sering memakai basis 1.000."],
+["Kesalahan pada program disebut …","Bug","Patch","Loop","Port","Proses mencari dan memperbaikinya disebut debugging."],
+["Lisensi yang mengizinkan pemakaian karya dengan syarat tertentu secara terbuka adalah …","Creative Commons","Phishing","Spam","Firewall","Baca syaratnya, misalnya wajib mencantumkan nama pembuat atau dilarang untuk komersial."]]};
+
+// Soal lama yang terlalu dasar untuk kelas 10 dibuang
+const BUANG={big:[1,9,13,18],pjok:[0,1,2,14],ipas:[3,10],inf:[9],ppkn:[16],jawa:[11],bin:[]};
+for(const k in BANK){if(k==='mtk')continue;
+  BANK[k].q=BANK[k].q.map((x,i)=>[...x.slice(0,5),x[5]+' '+EX[k][i]]).filter((x,i)=>!(BUANG[k]||[]).includes(i)).concat(NEW[k]);}
+// Matematika dibuat otomatis: angka berganti, pembahasan bertahap
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), PICK=a=>a[R(0,a.length-1)];
+const SUP=n=>String(n).split('').map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]??'⁻').join('');
+function G(t,b,salah,p){const o=[String(b)];for(const s of salah.map(String))if(o.length<4&&!o.includes(s))o.push(s);
+  for(let d=1;o.length<4;d++){const s=typeof b==='number'?String(b+d):b+' + '+d;if(!o.includes(s))o.push(s)}return [t,...o,p]}
+const GEN=[
+()=>{const a=R(2,5),m=R(2,6),n=R(2,6);return G(`Bentuk sederhana ${a}${SUP(m)} × ${a}${SUP(n)} adalah …`,a+SUP(m+n),[a+SUP(m*n),a*a+SUP(m+n),a+SUP(Math.abs(m-n))],`Konsep: jika basisnya sama dan dikalikan, pangkatnya dijumlahkan: aᵐ × aⁿ = aᵐ⁺ⁿ.\nLangkah: pangkat = ${m} + ${n} = ${m+n}, basis tetap ${a}.\nJadi hasilnya ${a}${SUP(m+n)}.`)},
+()=>{const a=R(2,7),n=R(2,5),m=n+R(1,5);return G(`Bentuk sederhana ${a}${SUP(m)} : ${a}${SUP(n)} adalah …`,a+SUP(m-n),[a+SUP(m+n),'1'+SUP(m-n),a+SUP(m*n)],`Konsep: pembagian dengan basis sama, pangkatnya dikurangkan: aᵐ : aⁿ = aᵐ⁻ⁿ.\nLangkah: ${m} − ${n} = ${m-n}.\nJadi hasilnya ${a}${SUP(m-n)}.`)},
+()=>{const k=R(2,7),r=PICK([2,3,5,6,7]);return G(`Bentuk sederhana √${k*k*r} adalah …`,`${k}√${r}`,[`${r}√${k}`,`${k*k}√${r}`,`${k+1}√${r}`],`Konsep: √(a×b) = √a × √b. Cari faktor yang berupa bilangan kuadrat.\nLangkah: ${k*k*r} = ${k*k} × ${r}, dan √${k*k} = ${k}.\nJadi √${k*k*r} = ${k}√${r}.`)},
+()=>{const r=PICK([2,3,5,7]),a=R(2,7),b=R(2,7);return G(`Hasil ${a}√${r} + ${b}√${r} adalah …`,`${a+b}√${r}`,[`${a+b}√${2*r}`,`${a*b}√${r}`,`${a+b}√${r*r}`],`Konsep: akar sejenis dijumlahkan seperti suku sejenis, bilangan di dalam akar tidak berubah.\nLangkah: (${a} + ${b})√${r} = ${a+b}√${r}.`)},
+()=>{const a=PICK([2,3,5]),n=R(2,a===5?4:5);return G(`Nilai ${SUP(a)}log ${a**n} adalah …`,n,[n+1,n-1,a**n/a],`Konsep: ᵃlog b = c artinya aᶜ = b. Logaritma menanyakan pangkat.\nLangkah: ${a} dipangkatkan berapa agar menjadi ${a**n}? ${a}${SUP(n)} = ${a**n}.\nJadi nilainya ${n}.`)},
+()=>{const a=PICK([2,3]),m=R(2,4),n=R(1,3);return G(`Nilai ${SUP(a)}log ${a**m} + ${SUP(a)}log ${a**n} adalah …`,m+n,[m*n+m+n,m+n+1,Math.abs(m-n)],`Cara: hitung satu per satu.\n${a}${SUP(m)} = ${a**m}, jadi suku pertama = ${m}. ${a}${SUP(n)} = ${a**n}, jadi suku kedua = ${n}.\nHasil = ${m} + ${n} = ${m+n}.\nCek dengan sifat: log x + log y = log (x·y).`)},
+()=>{const a=R(1,12),b=R(2,9),n=R(8,25),u=a+(n-1)*b;return G(`Suku ke-${n} barisan ${a}, ${a+b}, ${a+2*b}, … adalah …`,u,[u+b,u-b,a+n*b],`Barisan aritmetika memiliki beda tetap. Rumus: Uₙ = a + (n−1)b.\na = ${a}, b = ${a+b} − ${a} = ${b}.\nU${n} = ${a} + ${n-1} × ${b} = ${u}.\nIngat: pengalinya (n−1), bukan n.`)},
+()=>{const a=R(1,9),b=R(2,6),n=PICK([8,10,12,20]),s=n/2*(2*a+(n-1)*b);return G(`Jumlah ${n} suku pertama deret ${a} + ${a+b} + ${a+2*b} + … adalah …`,s,[s+n,s-b*n/2,n*(2*a+(n-1)*b)],`Rumus deret aritmetika: Sₙ = n/2 × (2a + (n−1)b).\na = ${a}, b = ${b}, n = ${n}.\nS = ${n/2} × (${2*a} + ${(n-1)*b}) = ${n/2} × ${2*a+(n-1)*b} = ${s}.`)},
+()=>{const a=R(1,6),r=R(2,3),n=R(4,7),u=a*r**(n-1);return G(`Suku ke-${n} barisan ${a}, ${a*r}, ${a*r*r}, … adalah …`,u,[u*r,u/r,a+(n-1)*r],`Barisan geometri memiliki rasio tetap. Rumus: Uₙ = a × rⁿ⁻¹.\na = ${a}, r = ${a*r} : ${a} = ${r}.\nU${n} = ${a} × ${r}${SUP(n-1)} = ${a} × ${r**(n-1)} = ${u}.`)},
+()=>{const b=R(2,8),p=R(2,4),q=p+R(2,5),a=R(1,10),x=a+(p-1)*b,y=a+(q-1)*b;return G(`Barisan aritmetika: U${p} = ${x} dan U${q} = ${y}. Bedanya adalah …`,b,[b+1,y-x,b+2],`Selisih dua suku = selisih nomor suku × beda.\nU${q} − U${p} = (${q} − ${p})b\n${y-x} = ${q-p}b\nb = ${y-x} : ${q-p} = ${b}.`)},
+()=>{const x=R(1,9),y=R(1,9),s=x+y,d=x-y;return G(`Diketahui x + y = ${s} dan x − y = ${d}. Nilai x adalah …`,x,[y===x?x+2:y,s,x+1],`Metode eliminasi: jumlahkan kedua persamaan agar y hilang.\n(x + y) + (x − y) = ${s} + (${d})\n2x = ${s+d}, maka x = ${x}.\nCek: y = ${s} − ${x} = ${y}.`)},
+()=>{const [p,q,m]=PICK([[3,4,5],[5,12,13],[8,15,17],[7,24,25]]),k=R(1,3),[f,nama,bil,peny,ket]=PICK([['sin','depan',p,m,'depan/miring'],['cos','samping',q,m,'samping/miring'],['tan','depan',p,q,'depan/samping']]);return G(`Segitiga siku-siku: sisi depan sudut α = ${p*k}, sisi samping = ${q*k}. Nilai ${f} α adalah …`,`${bil}/${peny}`,[`${p}/${m}`,`${q}/${m}`,`${p}/${q}`,`${q}/${p}`],`1) Cari sisi miring dengan Pythagoras: √(${p*k}² + ${q*k}²) = ${m*k}.\n2) Ingat: ${f} = ${ket}.\n3) Sederhanakan, hasilnya ${bil}/${peny}.`)},
+()=>{const [t,v,c]=PICK([['sin 30°','1/2','Segitiga 30-60-90: sisi depan 30° adalah setengah sisi miring.'],['cos 30°','½√3','Sisi samping sudut 30° = √3 bagian, sisi miring 2 bagian.'],['tan 60°','√3','Depan = √3, samping = 1.'],['sin 45°','½√2','Segitiga siku-siku sama kaki: 1/√2 = ½√2.'],['tan 30°','⅓√3','Depan 1, samping √3: 1/√3 = ⅓√3.'],['cos 90°','0','Pada lingkaran satuan, koordinat x di 90° adalah 0.'],['sin 90°','1','Pada lingkaran satuan, koordinat y di 90° adalah 1.']]);return G(`Nilai ${t} adalah …`,v,['1/2','½√3','√3','½√2','⅓√3','1','0'].sort(()=>Math.random()-.5),`Sudut istimewa.\n${c}\nTips: sin 0°, 30°, 45°, 60°, 90° = ½√0, ½√1, ½√2, ½√3, ½√4.`)},
+()=>{const t=PICK([4,6,8,10,12,20,30]),h=t/2;return G(`Tangga sepanjang ${t} m bersandar di dinding dan membentuk sudut 30° dengan tanah. Tinggi ujung tangga adalah …`,`${h} m`,[`${t} m`,`${h}√3 m`,`${h}√2 m`],`Tangga adalah sisi miring, tinggi adalah sisi depan sudut 30°.\nsin 30° = tinggi / ${t}\ntinggi = ${t} × ½ = ${h} m.`)},
+()=>{const [p,q,m]=PICK([[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15],[7,24,25]]),sx=PICK([1,-1]),sy=PICK([1,-1]);return G(`Panjang vektor a = (${p*sx}, ${q*sy}) adalah …`,m,[p+q,m+2,p*p+q*q],`Panjang vektor: |a| = √(x² + y²).\n= √(${p*p} + ${q*q}) = √${p*p+q*q} = ${m}.\nTanda negatif hilang setelah dikuadratkan.`)},
+()=>{const a=R(-6,9),b=R(-6,9),c=R(-6,9),d=R(-6,9),k=R(2,4),f=(x,y)=>`(${x}, ${y})`;return G(`Jika a = ${f(a,b)} dan b = ${f(c,d)}, maka ${k}a + b = …`,f(k*a+c,k*b+d),[f(a+c,b+d),f(k*(a+c),k*(b+d)),f(k*a-c,k*b-d)],`1) Kalikan skalar ke a: ${k}a = ${f(k*a,k*b)}.\n2) Jumlahkan komponen seletak dengan b: (${k*a} + (${c}), ${k*b} + (${d})) = ${f(k*a+c,k*b+d)}.`)}
+];
+const soalMtk=n=>acak(Array.from({length:Math.max(n,GEN.length)},(_,i)=>{const g=GEN[i%GEN.length];return g})).slice(0,n).map(g=>{let x,i=0;do{x=g()}while(sudah('mtk',x[0])&&++i<30);return jadi('mtk',x)});
+
+const $=id=>document.getElementById(id), app=$('app');
+const store={get(){try{return JSON.parse(localStorage.getItem('sas10'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('sas10',JSON.stringify(v))}catch(e){}}};
+let cfg={jml:10,waktu:0,suara:true}, S=null, timer=null, ac=null;
+const acak=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const jadi=(k,x)=>({m:k,t:x[0],b:x[1],o:x.slice(1,5),p:x[5]});
+// Riwayat soal yang sudah muncul, supaya yang belum muncul didahulukan
+let riwayat={};try{riwayat=JSON.parse(localStorage.getItem('sas10lihat'))||{}}catch(e){}
+const simpan=()=>{try{localStorage.setItem('sas10lihat',JSON.stringify(riwayat))}catch(e){}};
+const sudah=(k,t)=>(riwayat[k]||[]).includes(t);
+function tandai(s){const r=(riwayat[s.m]||[]).filter(t=>t!==s.t);r.push(s.t);riwayat[s.m]=r.slice(-600);simpan()}
+function ambil(k,n){
+  if(k==='mtk')return soalMtk(n);
+  // belum pernah muncul diacak; kalau habis, ambil yang paling lama tidak muncul
+  const r=riwayat[k]||[], baru=acak(BANK[k].q.filter(x=>!r.includes(x[0]))), lama=BANK[k].q.filter(x=>r.includes(x[0])).sort((p,q)=>r.indexOf(p[0])-r.indexOf(q[0]));
+  return baru.concat(lama).slice(0,n).map(x=>jadi(k,x));
+}
+function campur(n){const ks=acak(Object.keys(BANK)),jatah={};for(let i=0;i<n;i++)jatah[ks[i%ks.length]]=(jatah[ks[i%ks.length]]||0)+1;return acak(Object.entries(jatah).flatMap(([k,j])=>ambil(k,j)))}
+const total=()=>Object.entries(BANK).reduce((t,[k,m])=>t+(k==='mtk'?0:m.q.length),0);
+
+// Efek suara dibuat dengan Web Audio
+function nada(f,mulai,lama,jenis='square',vol=.07,ke){const t=ac.currentTime+mulai,o=ac.createOscillator(),g=ac.createGain();o.type=jenis;o.frequency.setValueAtTime(f,t);if(ke)o.frequency.exponentialRampToValueAtTime(ke,t+lama);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+lama);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+lama+.02)}
+const deret=(arr,jeda,lama,jenis,vol)=>arr.forEach((f,i)=>nada(f,i*jeda,lama,jenis,vol));
+const SFX={
+  klik:()=>nada(300,0,.07,'triangle',.12,700),
+  benar:()=>PICKS([()=>deret([523,659,784,1047],.07,.14),()=>{nada(988,0,.08);nada(1319,.08,.35)},()=>{nada(400,0,.25,'triangle',.15,1400);nada(1568,.22,.2)}]),
+  salah:()=>PICKS([()=>{nada(311,0,.22,'sawtooth',.09,290);nada(277,.24,.22,'sawtooth',.09,260);nada(233,.48,.55,'sawtooth',.09,150)},()=>nada(600,0,.5,'sawtooth',.09,70),()=>{nada(130,0,.15,'square',.12);nada(110,.18,.3,'square',.12)}]),
+  combo:()=>{deret([523,659,784,1047,1319,1568],.06,.12);nada(2093,.38,.35,'triangle',.12)},
+  bantu:()=>nada(200,0,.4,'sine',.2,1800),
+  tik:()=>nada(1200,0,.05,'square',.05),
+  menang:()=>{deret([523,523,523,659,784,659,784,1047],.13,.18);deret([262,330,392,523],.26,.3,'triangle',.12)},
+  kalah:()=>deret([392,370,349,330],.22,.3,'triangle',.14)
+};
+const PICKS=a=>a[Math.random()*a.length|0]();
+function bunyi(n){if(!cfg.suara)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();SFX[n]()}catch(e){}}
+function pesta(n){for(let i=0;i<n;i++){const d=document.createElement('i');d.className='confetti';d.style.cssText=`left:${Math.random()*96}vw;background:${['#ffd23f','#7bf1a8','#74c0fc','#ff6b6b','#c9a7ff'][i%5]};animation-delay:${Math.random()*.4}s`;document.body.append(d);setTimeout(()=>d.remove(),2400)}}
+
+function beranda(){
+  clearInterval(timer);S=null;
+  const best=store.get(), pilih=(k,v,l)=>`<button class="${cfg[k]===v?'on':''}" aria-pressed="${cfg[k]===v}" data-set="${k}" data-v="${v}">${l}</button>`;
+  app.innerHTML=`<h1>Arena Kuis<br><span>SAS Kelas 10</span></h1>
+  <p>${total()} soal pilihan ditambah soal matematika yang angkanya selalu berganti. Soal yang belum pernah muncul didahulukan.</p>
+  <div class="box">
+    <div class="row"><b>Jumlah soal:</b>${pilih('jml',10,'10')}${pilih('jml',20,'20')}</div>
+    <div class="row" style="margin-top:14px"><b>Waktu per soal:</b>${pilih('waktu',0,'Santai')}${pilih('waktu',45,'45 detik')}</div>
+    <div class="row" style="margin-top:14px"><b>Suara:</b>${pilih('suara',true,'Nyala')}${pilih('suara',false,'Mati')}</div>
+  </div>
+  <div class="grid">${Object.entries(BANK).map(([k,m])=>`<button class="mapel" data-m="${k}" style="background:${m.c}"><b>${m.n}</b><small>${k==='mtk'?'soal tanpa habis':`${m.q.filter(x=>!sudah(k,x[0])).length} baru dari ${m.q.length}`}${best[k]!=null?` · terbaik ${best[k]}`:''}</small></button>`).join('')}
+  <button class="mapel on" data-m="mix"><b>Campur Semua</b><small>Soal acak lintas mapel${best.mix!=null?` · terbaik ${best.mix}`:''}</small></button></div>`;
+}
+function mulai(k,daftar){
+  const list=daftar||(k==='mix'?campur(cfg.jml):ambil(k,cfg.jml));
+  S={k,list:list.map(s=>({...s,o:acak(s.o)})),i:0,benar:0,combo:0,max:0,salah:[],bantu:2,ulang:!!daftar};
+  tampil();
+}
+function tampil(){
+  clearInterval(timer);const s=S.list[S.i], m=BANK[s.m];S.jawab=false;tandai(s);
+  app.innerHTML=`<div class="row" style="justify-content:space-between"><button data-aksi="home">← Menu</button>
+  <div class="row"><span class="pill">Benar ${S.benar}</span><span class="pill" style="background:var(--hi)">Combo ×${S.combo}</span>${cfg.waktu?`<span class="pill" id="jam">${cfg.waktu}s</span>`:''}</div></div>
+  <div class="bar"><i style="width:${S.i/S.list.length*100}%"></i></div>
+  <div class="box" style="background:${m.c}"><span class="pill">${m.n} · ${S.i+1}/${S.list.length}</span><p class="q">${esc(s.t)}</p></div>
+  <div class="opts">${s.o.map((o,i)=>`<button data-o="${i}"><b>${'ABCD'[i]}.</b><span>${esc(o)}</span></button>`).join('')}</div>
+  <button data-aksi="bantu" id="bantu" ${S.bantu?'':'disabled'}>Bantuan 50:50 (sisa ${S.bantu})</button><div id="fb" aria-live="polite"></div>`;
+  scrollTo(0,0);
+  if(cfg.waktu){const akhir=Date.now()+cfg.waktu*1000;timer=setInterval(()=>{const t=Math.max(0,Math.ceil((akhir-Date.now())/1000));if(t&&t<=5&&$('jam').textContent!==t+'s')bunyi('tik');$('jam').textContent=t+'s';if(!t)jawab(-1)},250)}
+}
+function jawab(i){
+  if(!S||S.jawab)return;S.jawab=true;clearInterval(timer);
+  const s=S.list[S.i], ok=s.o[i]===s.b, tombol=app.querySelectorAll('[data-o]');
+  tombol.forEach((t,j)=>{t.disabled=true;t.classList.remove('hilang');if(s.o[j]===s.b)t.classList.add('benar');else if(j===i)t.classList.add('salah')});
+  $('bantu').disabled=true;
+  if(ok){S.benar++;S.combo++;S.max=Math.max(S.max,S.combo);if(S.combo%3===0){pesta(30);bunyi('combo')}else bunyi('benar')}
+  else{S.combo=0;S.salah.push({...s,pilih:i<0?null:s.o[i]});bunyi('salah')}
+  const judul=ok?['Mantap!','Keren!','Tepat sekali!','Gas terus!'][Math.random()*4|0]:i<0?'Waktu habis!':'Belum tepat';
+  $('fb').innerHTML=`<div class="box fb" style="background:${ok?'var(--ok)':'var(--no)'}"><h2>${judul}</h2>
+  ${ok?'':`<p><b>Jawaban benar:</b> ${esc(s.b)}</p>`}<p><b>Pembahasan:</b></p><p class="bahas">${esc(s.p)}</p>
+  <button data-aksi="lanjut" id="lanjut">${S.i+1<S.list.length?'Soal berikutnya →':'Lihat hasil →'}</button></div>`;
+  $('lanjut').focus({preventScroll:true});$('fb').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function hasil(){
+  const n=Math.round(S.benar/S.list.length*100);
+  if(!S.ulang){const b=store.get();b[S.k]=Math.max(n,b[S.k]||0);store.set(b)}
+  if(n>=75){pesta(80);bunyi('menang')}else bunyi('kalah');
+  app.innerHTML=`<div class="box" style="background:var(--hi);text-align:center"><h2>${n>=90?'Juara kelas!':n>=75?'Siap ujian!':n>=50?'Sedikit lagi!':'Ayo latihan lagi!'}</h2>
+  <div class="num">${n}</div><p>Benar ${S.benar} dari ${S.list.length} · combo terbaik ×${S.max}</p></div>
+  <div class="row" style="margin:22px 0"><button data-aksi="home">Pilih mapel lain</button>${S.ulang?'':`<button data-aksi="lagi">Main lagi</button>`}${S.salah.length?`<button data-aksi="ulang" style="background:var(--no)">Ulangi ${S.salah.length} soal yang salah</button>`:''}</div>
+  ${S.salah.length?'<h2>Review jawaban salah</h2>':''}${S.salah.map(s=>`<div class="box" style="margin-top:16px"><b>${esc(s.t)}</b><p>Jawabanmu: ${s.pilih?esc(s.pilih):'(tidak dijawab)'}<br><span style="background:var(--ok)">Benar: ${esc(s.b)}</span></p><p class="bahas">${esc(s.p)}</p></div>`).join('')}`;
+  scrollTo(0,0);
+}
+app.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.o==null&&d.aksi!=='bantu')bunyi('klik');
+  if(d.set){cfg[d.set]=d.set==='suara'?d.v==='true':+d.v;beranda()}
+  else if(d.m)mulai(d.m);
+  else if(d.o!=null)jawab(+d.o);
+  else if(d.aksi==='home')beranda();
+  else if(d.aksi==='lanjut'){++S.i<S.list.length?tampil():hasil()}
+  else if(d.aksi==='lagi')mulai(S.k);
+  else if(d.aksi==='ulang')mulai(S.k,acak(S.salah));
+  else if(d.aksi==='bantu'&&S.bantu&&!S.jawab){S.bantu--;bunyi('bantu');const s=S.list[S.i];acak([0,1,2,3].filter(j=>s.o[j]!==s.b)).slice(0,2).forEach(j=>{const b=app.querySelector(`[data-o="${j}"]`);b.disabled=true;b.classList.add('hilang')});t.disabled=true;t.textContent=`Bantuan 50:50 (sisa ${S.bantu})`}
+});
+addEventListener('keydown',e=>{if(!S||S.jawab)return;const i='1234'.indexOf(e.key);const j=i>=0?i:'abcd'.indexOf(e.key.toLowerCase());if(j>=0&&e.key.length===1){const b=app.querySelector(`[data-o="${j}"]`);if(b&&!b.disabled)jawab(j)}});
+beranda();
+</script>
